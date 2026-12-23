@@ -1,16 +1,33 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <OutputType Condition="'$(Configuration)' == 'Release'">WinExe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>OneScript</AssemblyName>
+    <RootNamespace>OneScript</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
     <TieredPGO>true</TieredPGO>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Raylib-cs" Version="7.0.2" />
-    <PackageReference Include="SharpGLTF.Toolkit" Version="1.0.6" />
+    <Compile Remove="Engine/Runtime/**" />
+    <Compile Remove="Legacy/**" />
+    <Compile Remove="Project/**" />
+    <Compile Remove="Build/**" />
+    <Compile Remove="zeroscript-extension/**" />
+    <None Remove="Engine/Runtime/**" />
+    <None Remove="Project/**" />
+    <None Remove="Build/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="Engine/Runtime/OneScript.Runtime.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,38 @@
+{
+  "name": "gema",
+  "outline": 0.02,
+  "shading": "cel",
+  "parts": [
+    {
+      "segments": 6,
+      "position": [
+        0,
+        0.21,
+        0
+      ],
+      "height": 0.42,
+      "radius": 0.32,
+      "sides": 6,
+      "type": "cone",
+      "color": "#5FE3FF"
+    },
+    {
+      "rotation": [
+        180,
+        0,
+        0
+      ],
+      "position": [
+        0,
+        -0.21,
+        0
+      ],
+      "color": "#2AA8E0",
+      "height": 0.42,
+      "segments": 6,
+      "sides": 6,
+      "radius": 0.32,
+      "type": "cone"
+    }
+  ]
+}

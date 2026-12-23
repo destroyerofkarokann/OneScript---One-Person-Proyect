@@ -1,0 +1,13 @@
+.claude/
+CLAUDE.md
+.env
+*.env
+Engine/Runtime/bin/
+Engine/Runtime/obj/
+bin/Release/
+obj/Release/
+Build/
+Project/Captures/
+Project/Saves/
+.vs/
+*.user
