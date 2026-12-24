@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\DELL 3580\\Desktop\\OneScript\\Engine\\OneScript\\OneScript.csproj": {}
+    "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\OneScript.csproj": {}
   },
   "projects": {
-    "C:\\Users\\DELL 3580\\Desktop\\OneScript\\Engine\\OneScript\\OneScript.csproj": {
+    "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\Engine\\Runtime\\OneScript.Runtime.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\Engine\\OneScript\\OneScript.csproj",
-        "projectName": "OneScript",
-        "projectPath": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\Engine\\OneScript\\OneScript.csproj",
+        "projectUniqueName": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\Engine\\Runtime\\OneScript.Runtime.csproj",
+        "projectName": "OneScript.Runtime",
+        "projectPath": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\Engine\\Runtime\\OneScript.Runtime.csproj",
         "packagesPath": "C:\\Users\\DELL 3580\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\Engine\\OneScript\\obj\\",
+        "outputPath": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\Engine\\Runtime\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\DELL 3580\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -50,6 +50,74 @@
             "SharpGLTF.Toolkit": {
               "target": "Package",
               "version": "[1.0.6, )"
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.428/PortableRuntimeIdentifierGraph.json"
+        }
+      }
+    },
+    "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\OneScript.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\OneScript.csproj",
+        "projectName": "OneScript",
+        "projectPath": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\OneScript.csproj",
+        "packagesPath": "C:\\Users\\DELL 3580\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\obj\\",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "C:\\Users\\DELL 3580\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {
+              "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\Engine\\Runtime\\OneScript.Runtime.csproj": {
+                "projectPath": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScript---One-Person-Proyect\\Engine\\Runtime\\OneScript.Runtime.csproj"
+              }
+            }
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "dependencies": {
+            "Microsoft.CodeAnalysis.CSharp": {
+              "target": "Package",
+              "version": "[4.11.0, )"
             }
           },
           "imports": [

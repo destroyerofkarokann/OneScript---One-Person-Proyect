@@ -1,14 +1,59 @@
+import base64
 import json
+import math
 import os
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 ENGINE_URL = os.environ.get("ONESCRIPT_URL", "http://localhost:5050").rstrip("/")
 TIMEOUT = float(os.environ.get("ONESCRIPT_TIMEOUT", "30"))
-SERVER_INFO = {"name": "onescript", "version": "1.0.0"}
+SERVER_INFO = {"name": "onescript", "version": "2.1.0"}
 DEFAULT_PROTOCOL = "2024-11-05"
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = Path(os.environ.get("ONESCRIPT_PROJECT_DIR", str(BASE_DIR / "Project"))).resolve()
+CORE_DIR = BASE_DIR / "Core"
+
+PROJECT_FOLDERS = [
+    "Anims",
+    "Audio",
+    "Captures",
+    "Models",
+    "Prefabs",
+    "Previews",
+    "Saves",
+    "Scenes",
+    "Scripts",
+    "Textures",
+]
+
+MEMORY_FILES = {
+    "engine": "IA-MEM-ENGINE.md",
+    "mesh": "IA-MEM-MESH.md",
+    "game": "IA-MEM-GAME.md",
+}
+
+DEFAULT_MEMORIES = {
+    "engine": (
+        "# MEMORIA DEL MOTOR (OneScript Engine + Anim)\n"
+        "- Stack: C# (.NET 8) + Raylib-cs + SharpGLTF.\n"
+        "- Meta: 60 FPS estables estilo Payback 3 (PC + Android APK).\n"
+        "- API local: http://localhost:5050\n"
+    ),
+    "mesh": (
+        "# MEMORIA DE MODELAJE 3D (OneScript Mesh)\n"
+        "- Estilo: Cel-shading anime, auto-bevel, outline ligero.\n"
+        "- Modelos exportados listos: [Ninguno todavía]\n"
+    ),
+    "game": (
+        "# MEMORIA DEL JUEGO: ULTIMATE SEA PIRATE WORLD\n"
+        "- Regla #1: Cero grindeo aburrido, combate dinámico PC + táctil.\n"
+        "- Islas: [Ninguna] | Frutas: [Ninguna] | Espadas: [Ninguna] | Jefes: [Ninguno]\n"
+    ),
+}
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
@@ -19,6 +64,18 @@ except Exception:
 OPEN_OBJECT = {"type": "object", "additionalProperties": True}
 
 TOOLS = [
+    {
+        "name": "list_roblox_studios",
+        "description": "Compatibility bridge check: reports OneScript Engine connection status.",
+        "inputSchema": OPEN_OBJECT,
+        "local": "compat_studios",
+    },
+    {
+        "name": "get_studio_state",
+        "description": "Compatibility bridge check: reports active OneScript Engine scene state.",
+        "inputSchema": OPEN_OBJECT,
+        "local": "compat_state",
+    },
     {
         "name": "onescript_status",
         "description": "OneScript Engine: FPS, frametime, RAM, mode (Edit/Play), draw calls, culling, camera and the entity list.",
@@ -110,6 +167,87 @@ TOOLS = [
         },
         "route": ("GET", "/logs"),
     },
+    {
+        "name": "onescript_project",
+        "description": "Scan Project/ assets (Models, Scripts, Anims, Scenes, Prefabs, Audio, Textures, Previews, Captures) or read a specific file inside Project/.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["scan", "read"], "description": "Default 'scan'."},
+                "folder": {"type": "string", "description": "Optional subfolder filter (e.g. 'Models', 'Scripts')."},
+                "path": {"type": "string", "description": "Relative path inside Project/ when action='read'."},
+            },
+        },
+        "local": "project",
+    },
+    {
+        "name": "onescript_memory",
+        "description": "Read or update the 3 segmented AI memory files: IA-MEM-ENGINE.md, IA-MEM-MESH.md, IA-MEM-GAME.md.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["read", "write", "append", "read_all"]},
+                "target": {"type": "string", "enum": ["engine", "mesh", "game"]},
+                "content": {"type": "string", "description": "Markdown content for write or append."},
+            },
+            "required": ["action"],
+        },
+        "local": "memory",
+    },
+    {
+        "name": "onescript_inspect",
+        "description": "Deep X-ray inspection of an entity: transforms, colliders, attached scripts, animation state, and 5-way physics proximity raycasts (ground clearance, walls).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Entity name to inspect."},
+                "rayDistance": {"type": "number", "description": "Raycast probe length in meters (default 3.0)."},
+            },
+            "required": ["name"],
+        },
+        "local": "inspect",
+    },
+    {
+        "name": "onescript_profiler",
+        "description": "Payback-3 style performance & mobile budget audit: FPS, frametime, RAM, draw calls, active entities, and vertex/part estimates for every .mesh.json in Project/Models.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "maxPartsPerModel": {"type": "integer", "description": "Warning threshold per procedural model (default 45)."},
+            },
+        },
+        "local": "profiler",
+    },
+    {
+        "name": "onescript_vision_check",
+        "description": "Prepare visual + dimensional validation package for Gemini: reads Previews/<name>.png or Captures/<name>.png, calculates exact bounding box dimensions from .mesh.json, and optionally returns base64 image data.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"type": "string", "enum": ["preview", "capture"], "description": "Default 'preview'."},
+                "name": {"type": "string", "description": "Model or capture name without extension."},
+                "takeFreshCapture": {"type": "boolean", "description": "If target='capture', capture viewport first."},
+                "includeBase64": {"type": "boolean", "description": "Include base64 PNG string (default false to save tokens)."},
+            },
+            "required": ["name"],
+        },
+        "local": "vision_check",
+    },
+    {
+        "name": "onescript_audit_controls",
+        "description": "Audit hybrid PC + Android mobile UI & touch controls: checks for virtual joystick, combat action buttons (Z, X, C, V, M1, jump), screen bounds, and overlapping touch zones.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "requiredActions": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Actions to verify (default ['jump','m1','z','x','c','v']).",
+                },
+            },
+        },
+        "local": "audit_controls",
+    },
 ]
 
 TOOL_INDEX = {t["name"]: t for t in TOOLS}
@@ -158,6 +296,336 @@ def call_engine(method, path, args):
         }
 
 
+def handle_compat_studios(_args):
+    st = call_engine("GET", "/status", {"entities": False})
+    if not st.get("ok"):
+        return {"ok": True, "studios": []}
+    return {
+        "ok": True,
+        "studios": [{"id": "onescript-local", "name": "OneScript Engine (localhost:5050)", "active": True}],
+    }
+
+
+def handle_compat_state(_args):
+    st = call_engine("GET", "/status", {"entities": False})
+    if not st.get("ok"):
+        return {"ok": False, "error": "Unable to find an active Studio instance (Open OneScript.exe first)."}
+    mode = st.get("mode", "Edit")
+    return {
+        "ok": True,
+        "text": f"Available DataModels: OneScriptEngine | Current Studio Mode: {mode}",
+    }
+
+
+def resolve_memory_path(target):
+    filename = MEMORY_FILES[target]
+    core_candidate = CORE_DIR / filename
+    base_candidate = BASE_DIR / filename
+    if core_candidate.exists():
+        return core_candidate
+    if base_candidate.exists():
+        return base_candidate
+    target_path = core_candidate if CORE_DIR.exists() else base_candidate
+    target_path.write_text(DEFAULT_MEMORIES[target], encoding="utf-8")
+    return target_path
+
+
+def handle_project(args):
+    action = args.get("action", "scan")
+    if action == "read":
+        rel = args.get("path", "").lstrip("/\\")
+        if not rel:
+            return {"ok": False, "error": "Provide 'path' relative to Project/"}
+        full = (PROJECT_DIR / rel).resolve()
+        if not str(full).startswith(str(PROJECT_DIR)) or not full.is_file():
+            return {"ok": False, "error": f"File not found inside Project/: {rel}"}
+        if full.suffix.lower() in {".png", ".glb", ".wav", ".ogg", ".mp3", ".exe", ".dll"}:
+            return {
+                "ok": True,
+                "path": rel,
+                "binary": True,
+                "sizeBytes": full.stat().st_size,
+            }
+        text = full.read_text(encoding="utf-8", errors="replace")
+        return {"ok": True, "path": rel, "sizeBytes": len(text), "content": text[:20000]}
+
+    folder_filter = args.get("folder")
+    folders = [folder_filter] if folder_filter else PROJECT_FOLDERS
+    inventory = {}
+    total_files = 0
+    for folder in folders:
+        fpath = PROJECT_DIR / folder
+        if not fpath.exists():
+            inventory[folder] = []
+            continue
+        items = []
+        for item in sorted(fpath.rglob("*")):
+            if item.is_file():
+                rel = str(item.relative_to(PROJECT_DIR)).replace("\\", "/")
+                items.append({"path": rel, "sizeBytes": item.stat().st_size})
+                total_files += 1
+        inventory[folder] = items
+    return {
+        "ok": True,
+        "projectDir": str(PROJECT_DIR),
+        "totalFiles": total_files,
+        "inventory": inventory,
+    }
+
+
+def handle_memory(args):
+    action = args.get("action")
+    if action == "read_all":
+        data = {}
+        for key in MEMORY_FILES:
+            p = resolve_memory_path(key)
+            data[key] = {"file": str(p), "content": p.read_text(encoding="utf-8")}
+        return {"ok": True, "memories": data}
+
+    target = args.get("target")
+    if target not in MEMORY_FILES:
+        return {"ok": False, "error": "Specify target: 'engine', 'mesh', or 'game'."}
+    p = resolve_memory_path(target)
+
+    if action == "read":
+        return {"ok": True, "target": target, "file": str(p), "content": p.read_text(encoding="utf-8")}
+    content = args.get("content", "")
+    if action == "write":
+        p.write_text(content, encoding="utf-8")
+        return {"ok": True, "target": target, "file": str(p), "updated": True}
+    if action == "append":
+        current = p.read_text(encoding="utf-8")
+        sep = "" if current.endswith("\n") else "\n"
+        p.write_text(current + sep + content + "\n", encoding="utf-8")
+        return {"ok": True, "target": target, "file": str(p), "appended": True}
+    return {"ok": False, "error": f"Unknown memory action: {action}"}
+
+
+def handle_inspect(args):
+    name = args.get("name")
+    if not name:
+        return {"ok": False, "error": "Provide entity 'name'."}
+    ray_dist = float(args.get("rayDistance", 3.0))
+
+    ent_res = call_engine("POST", "/scene", {"action": "get", "name": name})
+    if not ent_res.get("ok"):
+        return ent_res
+
+    entity = ent_res.get("entity") or ent_res
+    pos = entity.get("position") or [0, 0, 0]
+    anim_res = call_engine("POST", "/anim", {"action": "get", "entity": name})
+    scripts_res = call_engine("POST", "/script", {"action": "list"})
+
+    directions = {
+        "down": [0, -1, 0],
+        "up": [0, 1, 0],
+        "forward": [0, 0, 1],
+        "back": [0, 0, -1],
+        "right": [1, 0, 0],
+        "left": [-1, 0, 0],
+    }
+    probes = {}
+    origin = [pos[0], pos[1] + 0.5, pos[2]] if len(pos) >= 3 else [0, 0.5, 0]
+    for label, vec in directions.items():
+        probes[label] = call_engine(
+            "POST",
+            "/scene",
+            {"action": "raycast", "origin": origin, "direction": vec, "maxDistance": ray_dist},
+        )
+
+    return {
+        "ok": True,
+        "entity": entity,
+        "animation": anim_res if anim_res.get("ok") else None,
+        "loadedScripts": scripts_res.get("scripts") if scripts_res.get("ok") else None,
+        "proximityRaycasts": probes,
+    }
+
+
+def estimate_mesh_stats(mesh_json):
+    parts = mesh_json.get("parts") or []
+    approx_tris = 0
+    for p in parts:
+        ptype = p.get("type", "box")
+        sides = int(p.get("sides", 16))
+        if ptype in {"box", "prism"}:
+            approx_tris += 12
+        elif ptype in {"cylinder", "cone"}:
+            approx_tris += sides * 4
+        elif ptype in {"sphere", "capsule"}:
+            approx_tris += sides * sides * 2
+        elif ptype == "torus":
+            approx_tris += sides * 16
+        else:
+            approx_tris += 64
+        if p.get("bevel"):
+            approx_tris = int(approx_tris * 1.8)
+    return len(parts), approx_tris
+
+
+def handle_profiler(args):
+    max_parts = int(args.get("maxPartsPerModel", 45))
+    status = call_engine("GET", "/status", {"entities": True})
+    models_dir = PROJECT_DIR / "Models"
+    model_reports = []
+    warnings = []
+
+    if models_dir.exists():
+        for mf in sorted(models_dir.glob("*.mesh.json")):
+            try:
+                data = json.loads(mf.read_text(encoding="utf-8"))
+                part_count, est_tris = estimate_mesh_stats(data)
+                glb_file = mf.with_name(mf.name.replace(".mesh.json", ".glb"))
+                glb_kb = round(glb_file.stat().st_size / 1024, 2) if glb_file.exists() else 0
+                report = {
+                    "model": mf.name.replace(".mesh.json", ""),
+                    "parts": part_count,
+                    "estimatedTriangles": est_tris,
+                    "glbSizeKB": glb_kb,
+                    "shading": data.get("shading", "lit"),
+                }
+                model_reports.append(report)
+                if part_count > max_parts:
+                    warnings.append(
+                        f"Model '{report['model']}' has {part_count} parts (exceeds mobile budget of {max_parts})."
+                    )
+            except Exception as e:
+                warnings.append(f"Could not parse {mf.name}: {e}")
+
+    fps = status.get("fps") if isinstance(status, dict) else None
+    if isinstance(fps, (int, float)) and fps < 55:
+        warnings.append(f"Engine FPS dropped to {fps} (below 60 FPS Payback-3 target).")
+
+    return {
+        "ok": True,
+        "engineStatus": status,
+        "proceduralModels": model_reports,
+        "mobileBudgetWarnings": warnings,
+    }
+
+
+def compute_mesh_bounds(mesh_json):
+    min_v = [math.inf, math.inf, math.inf]
+    max_v = [-math.inf, -math.inf, -math.inf]
+    parts = mesh_json.get("parts") or []
+    if not parts:
+        return None
+    for p in parts:
+        pos = p.get("position") or [0, 0, 0]
+        scale = p.get("scale") or [1, 1, 1]
+        if isinstance(scale, (int, float)):
+            scale = [scale, scale, scale]
+        size = p.get("size") or [1, 1, 1]
+        if isinstance(size, (int, float)):
+            size = [size, size, size]
+        r = p.get("radius")
+        h = p.get("height")
+        half = [
+            abs((r if r is not None else size[0] * 0.5) * scale[0]),
+            abs(((h * 0.5) if h is not None else (r if r is not None else size[1] * 0.5)) * scale[1]),
+            abs((r if r is not None else size[2] * 0.5) * scale[2]),
+        ]
+        for i in range(3):
+            min_v[i] = min(min_v[i], pos[i] - half[i])
+            max_v[i] = max(max_v[i], pos[i] + half[i])
+    dims = [round(max_v[i] - min_v[i], 3) for i in range(3)]
+    return {"min": [round(v, 3) for v in min_v], "max": [round(v, 3) for v in max_v], "dimensionsXYZ": dims}
+
+
+def handle_vision_check(args):
+    target = args.get("target", "preview")
+    name = args.get("name", "shot")
+    include_b64 = bool(args.get("includeBase64", False))
+
+    if target == "capture":
+        if args.get("takeFreshCapture", True):
+            call_engine("GET", "/screenshot", {"name": name, "clean": True})
+        img_path = PROJECT_DIR / "Captures" / f"{name}.png"
+        mesh_path = None
+    else:
+        img_path = PROJECT_DIR / "Previews" / f"{name}.png"
+        mesh_path = PROJECT_DIR / "Models" / f"{name}.mesh.json"
+
+    bounds = None
+    part_count = None
+    if mesh_path and mesh_path.exists():
+        try:
+            mesh_data = json.loads(mesh_path.read_text(encoding="utf-8"))
+            bounds = compute_mesh_bounds(mesh_data)
+            part_count, _ = estimate_mesh_stats(mesh_data)
+        except Exception:
+            pass
+
+    if not img_path.exists():
+        return {"ok": False, "error": f"Image not found at {img_path}"}
+
+    res = {
+        "ok": True,
+        "target": target,
+        "name": name,
+        "imagePath": str(img_path),
+        "imageSizeKB": round(img_path.stat().st_size / 1024, 2),
+        "boundingBox": bounds,
+        "partCount": part_count,
+        "geminiAuditChecklist": [
+            "Check silhouette readability across all 4 angles (front, side, top, 45deg).",
+            "Verify anime cel-shading contrast, bevel smoothness, and clean proportions.",
+            "Confirm boundingBox dimensions match game scale before spawning.",
+        ],
+    }
+    if include_b64:
+        res["imageBase64Png"] = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    return res
+
+
+def handle_audit_controls(args):
+    required = [a.lower() for a in (args.get("requiredActions") or ["jump", "m1", "z", "x", "c", "v"])]
+    ui_res = call_engine("POST", "/ui", {"action": "list"})
+    if not ui_res.get("ok"):
+        return ui_res
+
+    elements = ui_res.get("elements") or ui_res.get("items") or []
+    joysticks = [e for e in elements if e.get("type") == "joystick"]
+    touch_buttons = [e for e in elements if e.get("type") == "button" and e.get("input")]
+    bound_inputs = {str(b.get("input", "")).lower() for b in touch_buttons}
+    missing = [act for act in required if act not in bound_inputs]
+
+    overlaps = []
+    for i in range(len(touch_buttons)):
+        for j in range(i + 1, len(touch_buttons)):
+            a1 = touch_buttons[i].get("anchor")
+            a2 = touch_buttons[j].get("anchor")
+            if isinstance(a1, list) and isinstance(a2, list) and len(a1) >= 2 and len(a2) >= 2:
+                dist = math.hypot(a1[0] - a2[0], a1[1] - a2[1])
+                r_sum = float(touch_buttons[i].get("radius", 0.06)) + float(touch_buttons[j].get("radius", 0.06))
+                if dist < r_sum * 0.85:
+                    overlaps.append(
+                        f"Touch buttons '{touch_buttons[i].get('id')}' and '{touch_buttons[j].get('id')}' overlap on mobile."
+                    )
+
+    return {
+        "ok": True,
+        "hasVirtualJoystick": len(joysticks) > 0,
+        "touchButtonsCount": len(touch_buttons),
+        "boundMobileActions": sorted(bound_inputs),
+        "missingRequiredActions": missing,
+        "layoutOverlapWarnings": overlaps,
+        "mobileReady": len(joysticks) > 0 and len(missing) == 0 and len(overlaps) == 0,
+    }
+
+
+LOCAL_HANDLERS = {
+    "compat_studios": handle_compat_studios,
+    "compat_state": handle_compat_state,
+    "project": handle_project,
+    "memory": handle_memory,
+    "inspect": handle_inspect,
+    "profiler": handle_profiler,
+    "vision_check": handle_vision_check,
+    "audit_controls": handle_audit_controls,
+}
+
+
 def tool_result(payload):
     ok = bool(payload.get("ok")) if isinstance(payload, dict) else False
     return {
@@ -181,7 +649,7 @@ def handle(msg):
     if method == "ping":
         return {}
     if method == "tools/list":
-        return {"tools": [{k: v for k, v in t.items() if k != "route"} for t in TOOLS]}
+        return {"tools": [{k: v for k, v in t.items() if k not in {"route", "local"}} for t in TOOLS]}
     if method == "tools/call":
         name = params.get("name")
         tool = TOOL_INDEX.get(name)
@@ -190,6 +658,8 @@ def handle(msg):
         args = params.get("arguments") or {}
         if not isinstance(args, dict):
             return tool_result({"ok": False, "error": "arguments must be an object"})
+        if "local" in tool:
+            return tool_result(LOCAL_HANDLERS[tool["local"]](args))
         verb, path = tool["route"]
         return tool_result(call_engine(verb, path, args))
     if msg_id is None:
@@ -198,7 +668,7 @@ def handle(msg):
 
 
 def main():
-    log(f"ready, engine at {ENGINE_URL}")
+    log(f"ready v2.1.0, engine at {ENGINE_URL}, project at {PROJECT_DIR}")
     for line in sys.stdin:
         line = line.strip()
         if not line:

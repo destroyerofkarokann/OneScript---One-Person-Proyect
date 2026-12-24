@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("OneScript")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b0ae8ff9e649263211366731a280c7ccc411a319")]
 [assembly: System.Reflection.AssemblyProductAttribute("OneScript")]
 [assembly: System.Reflection.AssemblyTitleAttribute("OneScript")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

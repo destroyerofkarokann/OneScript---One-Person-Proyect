@@ -1,0 +1,1314 @@
+{
+  "format": "onescript.scene",
+  "version": 1,
+  "name": "main",
+  "environment": {
+    "sunDirection": [
+      -0.3577709,
+      -0.8944272,
+      -0.26832816
+    ],
+    "sunColor": "#FFF4DE",
+    "sunIntensity": 1,
+    "ambient": "#60687C",
+    "shadowColor": "#7880A8",
+    "fog": true,
+    "fogColor": "#C4D8EC",
+    "fogDensity": 0.004,
+    "skyTop": "#407CCE",
+    "skyHorizon": "#C4D8EC",
+    "skyGround": "#565A60"
+  },
+  "entities": [
+    {
+      "id": 1,
+      "name": "PK_Start",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        6,
+        1,
+        6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#4CAF50",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "PK_Jump1",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0.5,
+        -6.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        3,
+        0.8,
+        3
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#ECEFF1",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "PK_Jump2",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        2.5,
+        1,
+        -12
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        3,
+        0.8,
+        3
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#ECEFF1",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "PK_Jump3",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        1.5,
+        -17.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        3,
+        0.8,
+        3
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#ECEFF1",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "PK_Checkpoint1",
+      "parent": 0,
+      "active": true,
+      "tag": "checkpoint",
+      "layer": 0,
+      "position": [
+        0,
+        1.5,
+        -24
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        4,
+        0.8,
+        4
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#2196F3",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "PK_Beam1",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        -2.2,
+        1.8,
+        -30.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1.3,
+        0.6,
+        4.8
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#FFC107",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "PK_Beam2",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        2.2,
+        2.1,
+        -36.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1.3,
+        0.6,
+        4.8
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#FFC107",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "PK_Beam3",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        -1.8,
+        2.5,
+        -42.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1.3,
+        0.6,
+        4.8
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#FFC107",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "PK_Finish",
+      "parent": 0,
+      "active": true,
+      "tag": "goal",
+      "layer": 0,
+      "position": [
+        0,
+        3,
+        -49.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        6,
+        1,
+        6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#FFD700",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.5,
+          "height": 1,
+          "trigger": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Player",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        1.5,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "Rig",
+          "enabled": true,
+          "colors": {
+            "Torso": "#1E88E5",
+            "Cabeza": "#FFCC80",
+            "Brazo_Izq": "#FFCC80",
+            "Brazo_Der": "#FFCC80",
+            "Pierna_Izq": "#37474F",
+            "Pierna_Der": "#37474F"
+          },
+          "models": {},
+          "shading": "cel",
+          "outline": 0.02,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "Animator",
+          "enabled": true,
+          "autoplay": "",
+          "loop": true,
+          "procedural": true,
+          "breath": 1,
+          "swing": 1,
+          "runSpeed": 6,
+          "speed": 1
+        },
+        {
+          "type": "Collider",
+          "enabled": true,
+          "shape": "capsule",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "radius": 0.4,
+          "height": 1.8,
+          "trigger": false
+        },
+        {
+          "type": "Camera",
+          "enabled": true,
+          "mode": "follow",
+          "target": "Player",
+          "offset": [
+            0,
+            3,
+            -6
+          ],
+          "lookOffset": [
+            0,
+            1.5,
+            0
+          ],
+          "smoothing": 8,
+          "fov": 65,
+          "priority": 1,
+          "distance": 7.5,
+          "yaw": 0,
+          "pitch": 20,
+          "minDistance": 0.8,
+          "collisionRadius": 0.3,
+          "avoidCollisions": true,
+          "orthographic": false
+        },
+        {
+          "type": "Rigidbody",
+          "enabled": true,
+          "mass": 1,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "gravity": true,
+          "gravityScale": 1,
+          "kinematic": false,
+          "drag": 0.05,
+          "friction": 0.5,
+          "bounciness": 0
+        },
+        {
+          "type": "ParkourController",
+          "enabled": true,
+          "MoveSpeed": 7.5,
+          "JumpForce": 5.5,
+          "FallY": -6,
+          "TriggerRadius": 3,
+          "RespawnPos": [
+            0,
+            1.5,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Player.Torso",
+      "parent": 10,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0.80332404,
+        0
+      ],
+      "rotation": [
+        0.0029007648,
+        0,
+        0,
+        0.99999577
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Torso",
+          "kind": "bone"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Player.Cabeza",
+      "parent": 11,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0.7,
+        0
+      ],
+      "rotation": [
+        -0.0019338448,
+        0,
+        0,
+        0.99999815
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Cabeza",
+          "kind": "bone"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Player.Cabeza.mesh",
+      "parent": 12,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0.25,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Cabeza",
+          "kind": "visual"
+        },
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#FFCC80",
+          "visible": true,
+          "shading": "cel",
+          "outline": 0.02,
+          "outlineColor": "#000000"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Player.Cabeza_Top",
+      "parent": 12,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Cabeza_Top",
+          "kind": "socket"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Player.Brazo_Izq",
+      "parent": 11,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0.48,
+        0.65,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0.047241602,
+        0.9988835
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Brazo_Izq",
+          "kind": "bone"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Player.Brazo_Izq.mesh",
+      "parent": 13,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.32,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.22,
+        0.7,
+        0.22
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Brazo_Izq",
+          "kind": "visual"
+        },
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#FFCC80",
+          "visible": true,
+          "shading": "cel",
+          "outline": 0.02,
+          "outlineColor": "#000000"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Player.Mano_Izq",
+      "parent": 13,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.68,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Mano_Izq",
+          "kind": "socket"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Player.Brazo_Der",
+      "parent": 11,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        -0.48,
+        0.65,
+        0
+      ],
+      "rotation": [
+        -0,
+        0,
+        -0.047241602,
+        0.9988835
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Brazo_Der",
+          "kind": "bone"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Player.Brazo_Der.mesh",
+      "parent": 14,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.32,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.22,
+        0.7,
+        0.22
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Brazo_Der",
+          "kind": "visual"
+        },
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#FFCC80",
+          "visible": true,
+          "shading": "cel",
+          "outline": 0.02,
+          "outlineColor": "#000000"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Player.Mano_Der",
+      "parent": 14,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.68,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Mano_Der",
+          "kind": "socket"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Player.Torso.mesh",
+      "parent": 11,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0.35,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.35
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Torso",
+          "kind": "visual"
+        },
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#1E88E5",
+          "visible": true,
+          "shading": "cel",
+          "outline": 0.02,
+          "outlineColor": "#000000"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Player.Espalda",
+      "parent": 11,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        0.45,
+        -0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Espalda",
+          "kind": "socket"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Player.Pierna_Izq",
+      "parent": 10,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0.19,
+        0.8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Pierna_Izq",
+          "kind": "bone"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Player.Pierna_Izq.mesh",
+      "parent": 15,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.4,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.28,
+        0.8,
+        0.28
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Pierna_Izq",
+          "kind": "visual"
+        },
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#37474F",
+          "visible": true,
+          "shading": "cel",
+          "outline": 0.02,
+          "outlineColor": "#000000"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Player.Pie_Izq",
+      "parent": 15,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.8,
+        0.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Pie_Izq",
+          "kind": "socket"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Player.Pierna_Der",
+      "parent": 10,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        -0.19,
+        0.8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Pierna_Der",
+          "kind": "bone"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Player.Pierna_Der.mesh",
+      "parent": 16,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.4,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.28,
+        0.8,
+        0.28
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Pierna_Der",
+          "kind": "visual"
+        },
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#37474F",
+          "visible": true,
+          "shading": "cel",
+          "outline": 0.02,
+          "outlineColor": "#000000"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Player.Pie_Der",
+      "parent": 16,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -0.8,
+        0.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RigBone",
+          "enabled": true,
+          "bone": "Pie_Der",
+          "kind": "socket"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "GameManager",
+      "parent": 0,
+      "active": true,
+      "tag": "",
+      "layer": 0,
+      "position": [
+        0,
+        -100,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "enabled": true,
+          "source": "prim:cube",
+          "color": "#00000000",
+          "visible": true,
+          "shading": "lit",
+          "outline": 0,
+          "outlineColor": "#000000"
+        },
+        {
+          "type": "ParkourGame",
+          "enabled": true,
+          "TimeLimit": 0,
+          "MaxFalls": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "loop": false,
+  "tracks": {
+    "Brazo_Der": [
+      {
+        "t": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "t": 0.08,
+        "rot": [
+          -120,
+          20,
+          0
+        ],
+        "ease": "easeOut"
+      },
+      {
+        "t": 0.18,
+        "rot": [
+          80,
+          -30,
+          0
+        ],
+        "ease": "cubic"
+      },
+      {
+        "t": 0.32,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "ease": "easeOut"
+      }
+    ],
+    "Torso": [
+      {
+        "t": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "t": 0.08,
+        "rot": [
+          10,
+          -25,
+          0
+        ],
+        "ease": "easeOut"
+      },
+      {
+        "t": 0.18,
+        "rot": [
+          12,
+          35,
+          0
+        ],
+        "ease": "cubic"
+      },
+      {
+        "t": 0.32,
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "ease": "easeOut"
+      }
+    ],
+    "Brazo_Izq": [
+      {
+        "t": 0,
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "t": 0.18,
+        "rot": [
+          0,
+          30,
+          0
+        ],
+        "ease": "easeOut"
+      },
+      {
+        "t": 0.32,
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "t": 0.12,
+      "type": "hitStop",
+      "duration": 0.08,
+      "intensity": 0.6
+    },
+    {
+      "t": 0.12,
+      "type": "cameraShake",
+      "duration": 0.12,
+      "intensity": 0.25
+    }
+  ]
+}

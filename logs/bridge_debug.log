@@ -1,0 +1,371 @@
+2026-12-23 13:20:08 ===== BRIDGE START  v1.9.6  pid=20368  log=C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\logs\bridge_debug.log =====
+2026-12-23 13:20:09 configured 1 MCP server(s): roblox
+2026-12-23 13:20:10 listening on ws://127.0.0.1:17613  - load the extension and open a supported AI chat
+2026-12-23 13:20:10 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-23 13:20:10 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-23 13:20:10 [roblox] MCP server up  (16 tools advertised)
+2026-12-23 13:20:13 ready 16 tools available - Roblox Studio connected
+2026-12-23 13:20:40 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-23 13:26:35 -> tool  onescript_memory(action)
+2026-12-23 13:26:35 <- onescript_memory (0.0s): {  "ok": true,  "memories": {   "engine": {    "file": "C:\\Users\\DELL 3580\\De
+2026-12-23 13:26:43 -> tool  onescript_scene(batch)
+2026-12-23 13:26:44 <- onescript_scene (0.3s): {  "ok": false,  "status": 400,  "error": "batch[2] (environment): 'ambient' deb
+2026-12-23 13:26:49 -> tool  onescript_scene(batch)
+2026-12-23 13:26:49 <- onescript_scene (0.0s): {  "ok": false,  "status": 400,  "error": "batch[1] (spawn): Ya existe una entid
+2026-12-23 13:30:37 -> tool  onescript_vision_check(target, name, takeFreshCapture, includeBase64)
+2026-12-23 13:30:38 <- onescript_vision_check (0.2s): {  "ok": true,  "target": "capture",  "name": "isla_bug",  "imagePath": "C:\\Use
+2026-12-23 13:30:45 -> tool  onescript_scene(batch)
+2026-12-23 13:30:45 <- onescript_scene (0.1s): {  "ok": true,  "data": {   "count": 3,   "results": [    {     "entity": "Terra
+2026-12-23 13:30:52 -> tool  onescript_mesh(name, shading, outline, outlineColor, preview, spawn, position, parts)
+2026-12-23 13:30:53 <- onescript_mesh (0.7s): {  "ok": true,  "data": {   "name": "PirateSword_Anime",   "glb": "C:\\Users\\DE
+2026-12-23 13:33:08 -> tool  onescript_anim(action, entity, colors, shading, outline, position)
+2026-12-23 13:33:08 <- onescript_anim (0.1s): {  "ok": true,  "data": {   "entity": "Player",   "created": true,   "bones": [ 
+2026-12-23 13:33:12 -> tool  onescript_anim(action, entity, socket, model)
+2026-12-23 13:33:12 <- onescript_anim (0.0s): {  "ok": true,  "data": {   "attached": "PirateSword_Anime_1",   "socket": "Mano
+2026-12-23 13:33:53 -> tool  onescript_scene(action)
+2026-12-23 13:33:53 <- onescript_scene (0.1s): {  "ok": true,  "data": [   {    "id": 1,    "name": "Terrain",    "parent": nul
+2026-12-23 13:33:58 -> tool  onescript_anim(action, name, clip)
+2026-12-23 13:33:58 <- onescript_anim (0.1s): {  "ok": true,  "data": {   "path": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\O
+2026-12-23 13:34:03 -> tool  onescript_script(action, name)
+2026-12-23 13:34:06 <- onescript_script (2.4s): {  "ok": true,  "data": {   "path": "Scripts/PlayerController.cs",   "result": {
+2026-12-23 13:34:15 -> tool  onescript_script(action, name)
+2026-12-23 13:34:15 <- onescript_script (0.0s): {  "ok": true,  "data": {   "path": "Scripts/Gema.cs",   "code": "public class G
+2026-12-23 13:34:19 -> tool  onescript_script(action, name)
+2026-12-23 13:34:19 <- onescript_script (0.0s): {  "ok": true,  "data": {   "path": "Scripts/Jugador.cs",   "code": "public clas
+2026-12-23 13:34:28 -> tool  onescript_script(action, name)
+2026-12-23 13:34:28 <- onescript_script (0.0s): {  "ok": true,  "data": {   "path": "Scripts/PlayerController.cs",   "code": "pu
+2026-12-23 13:34:41 -> tool  onescript_scene(batch)
+2026-12-23 13:34:41 <- onescript_scene (0.1s): {  "ok": false,  "status": 400,  "error": "batch[1] (input_map): Tecla desconoci
+2026-12-23 13:34:46 -> tool  onescript_scene(batch)
+2026-12-23 13:34:46 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "count": 2,   "results": [    {     "id": 4,     "na
+2026-12-23 13:35:01 -> tool  onescript_scene(action, name, collider)
+2026-12-23 13:35:01 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 4,   "name": "Player",   "parent": null,   "ac
+2026-12-23 13:35:08 -> tool  onescript_script(action, name, code)
+2026-12-23 13:35:09 <- onescript_script (0.7s): {  "ok": true,  "data": {   "path": "Scripts/PlayerController.cs",   "result": {
+2026-12-23 13:35:13 -> tool  onescript_script(action, entity, script)
+2026-12-23 13:35:13 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "Player",   "script": "PlayerController", 
+2026-12-23 13:35:17 -> tool  onescript_scene(action)
+2026-12-23 13:35:17 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 13:35:26 -> tool  onescript_logs(limit)
+2026-12-23 13:35:26 <- onescript_logs (0.1s): {  "ok": true,  "data": {   "last": 17,   "logs": [    {     "id": 1,     "time"
+2026-12-23 13:35:30 -> tool  onescript_screenshot(clean, name)
+2026-12-23 13:35:30 <- onescript_screenshot (0.1s): {  "ok": true,  "data": {   "path": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\O
+2026-12-23 13:35:35 -> tool  onescript_status(entities)
+2026-12-23 13:35:35 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.67,   "ramMB": 16.5, 
+2026-12-23 13:35:40 -> tool  onescript_ui(action, elements)
+2026-12-23 13:35:40 <- onescript_ui (0.0s): {  "ok": false,  "status": 400,  "error": "Falta 'id'" }
+2026-12-23 13:35:44 -> tool  onescript_ui(action, type, id, anchor, radius, axisX, axisY, floating)
+2026-12-23 13:35:44 <- onescript_ui (0.0s): {  "ok": true,  "data": {   "id": "move_stick",   "type": "joystick",   "anchor"
+2026-12-23 13:36:19 Roblox Studio disconnected - re-enable its MCP server (toggle off/on).
+2026-12-23 13:36:29 Place closed (Studio app still connected).
+2026-12-23 13:36:41 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-23 13:36:41 [roblox] restarting...
+2026-12-23 13:36:42 [roblox] stdout closed (process ended, exit code None)
+2026-12-23 13:36:42 [roblox] found dead - auto-restarting...
+2026-12-23 13:36:42 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-23 13:36:42 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-23 13:36:42 [roblox] MCP server up  (16 tools advertised)
+2026-12-23 13:37:15 Roblox Studio connected - 16 tools ready.
+2026-12-23 13:37:16 Place loaded in Studio.
+2026-12-23 13:37:40 -> tool  get_studio_state()
+2026-12-23 13:37:40 <- get_studio_state (0.0s): {  "ok": true,  "text": "Available DataModels: OneScriptEngine | Current Studio 
+2026-12-23 13:37:44 -> tool  onescript_memory(action)
+2026-12-23 13:37:44 <- onescript_memory (0.0s): {  "ok": true,  "memories": {   "engine": {    "file": "C:\\Users\\DELL 3580\\De
+2026-12-23 13:37:48 -> tool  onescript_scene(action)
+2026-12-23 13:37:49 <- onescript_scene (0.0s): {  "ok": true,  "data": [] }
+2026-12-23 13:37:55 -> tool  onescript_script(action, name)
+2026-12-23 13:37:55 <- onescript_script (0.6s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 13:37:59 -> tool  onescript_project(action, folder)
+2026-12-23 13:37:59 <- onescript_project (0.0s): {  "ok": true,  "projectDir": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScri
+2026-12-23 13:38:04 -> tool  onescript_project(action, path)
+2026-12-23 13:38:04 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/Juego.cs",  "sizeBytes": 6620,  "content": "pub
+2026-12-23 13:38:25 -> tool  onescript_project(action, path)
+2026-12-23 13:38:25 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/Jugador.cs",  "sizeBytes": 3563,  "content": "p
+2026-12-23 13:38:29 -> tool  onescript_project(action, path)
+2026-12-23 13:38:29 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/PlayerController.cs",  "sizeBytes": 2606,  "con
+2026-12-23 13:38:38 -> tool  onescript_project(action, path)
+2026-12-23 13:38:38 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/ParkourController.cs",  "sizeBytes": 183,  "con
+2026-12-23 13:38:53 -> tool  onescript_script(action, name, code)
+2026-12-23 13:38:53 <- onescript_script (0.3s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 13:39:15 -> tool  onescript_script(action, name, code)
+2026-12-23 13:39:15 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 13:39:19 -> tool  onescript_script(action, name, code)
+2026-12-23 13:39:20 <- onescript_script (0.7s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 13:40:55 -> tool  onescript_script(action, name)
+2026-12-23 13:40:56 <- onescript_script (0.2s): {  "ok": true,  "data": {   "deleted": "ApiProbe",   "result": {    "compiled": 
+2026-12-23 13:42:20 -> tool  onescript_script(action, name, code)
+2026-12-23 13:42:20 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 13:42:46 -> tool  onescript_script(action, name, code)
+2026-12-23 13:42:46 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ParkourGame.cs",   "result": {    "
+2026-12-23 13:43:03 -> tool  onescript_script(action, name, code)
+2026-12-23 13:43:04 <- onescript_script (1.1s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 13:44:30 -> tool  onescript_scene(batch)
+2026-12-23 13:44:30 <- onescript_scene (0.1s): {  "ok": false,  "status": 400,  "error": "batch[15] (spawn): Primitiva desconoc
+2026-12-23 13:44:37 -> tool  onescript_scene(batch)
+2026-12-23 13:44:37 <- onescript_scene (0.0s): {  "ok": false,  "status": 400,  "error": "batch[0] (spawn): Ya existe una entid
+2026-12-23 13:44:41 -> tool  onescript_scene(action)
+2026-12-23 13:44:41 <- onescript_scene (0.0s): {  "ok": true,  "data": [   {    "id": 1,    "name": "SpawnGround",    "parent":
+2026-12-23 13:44:45 -> tool  onescript_scene(batch)
+2026-12-23 13:44:45 <- onescript_scene (0.0s): {  "ok": false,  "status": 400,  "error": "batch[1] (attach): Accion desconocida
+2026-12-23 13:44:50 -> tool  onescript_scene(action, name, primitive, position, scale, color, collider, components)
+2026-12-23 13:44:50 <- onescript_scene (0.0s): {  "ok": false,  "status": 400,  "error": "Ya existe una entidad 'Jugador' (usa 
+2026-12-23 13:44:54 -> tool  onescript_scene(action, name)
+2026-12-23 13:44:54 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "entity": {    "id": 17,    "name": "Jugador",    "p
+2026-12-23 13:44:58 -> tool  onescript_scene(action, name)
+2026-12-23 13:44:58 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "entity": {    "id": 15,    "name": "ParkourGame",  
+2026-12-23 13:45:02 -> tool  onescript_script(action, entity, script)
+2026-12-23 13:45:02 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "Jugador",   "script": "ParkourController"
+2026-12-23 13:45:06 -> tool  onescript_script(action, entity, script)
+2026-12-23 13:45:06 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "ParkourGame",   "script": "ParkourGame", 
+2026-12-23 13:45:13 -> tool  onescript_scene(action)
+2026-12-23 13:45:13 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 13:46:36 -> tool  onescript_logs(limit)
+2026-12-23 13:46:36 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 25,   "logs": [    {     "id": 1,     "time"
+2026-12-23 13:46:44 -> tool  onescript_scene(action)
+2026-12-23 13:46:44 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Edit",   "simulating": false  } }
+2026-12-23 13:46:54 -> tool  onescript_script(action, name, code)
+2026-12-23 13:46:54 <- onescript_script (0.4s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 13:46:58 -> tool  onescript_scene(action)
+2026-12-23 13:46:58 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 13:47:02 -> tool  onescript_logs(since, limit)
+2026-12-23 13:47:02 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 28,   "logs": [    {     "id": 26,     "time
+2026-12-23 13:47:06 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 13:47:06 <- onescript_inspect (0.2s): {  "ok": true,  "entity": {   "ok": true,   "data": {    "entity": {     "id": 1
+2026-12-23 13:47:15 -> tool  onescript_screenshot(name, clean)
+2026-12-23 13:47:15 <- onescript_screenshot (0.2s): {  "ok": true,  "data": {   "path": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\O
+2026-12-23 13:47:23 -> tool  onescript_logs(since, limit)
+2026-12-23 13:47:23 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 28,   "logs": []  } }
+2026-12-23 13:47:30 -> tool  onescript_status(entities)
+2026-12-23 13:47:30 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.67,   "ramMB": 17,   
+2026-12-23 13:47:35 -> tool  onescript_scene(action, name)
+2026-12-23 13:47:35 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "entity": {    "id": 11,    "name": "Checkpoint1",  
+2026-12-23 13:47:41 -> tool  onescript_scene(action, name, camera)
+2026-12-23 13:47:41 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 17,   "name": "Jugador",   "parent": null,   "
+2026-12-23 13:47:45 -> tool  onescript_status(entities)
+2026-12-23 13:47:45 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.67,   "ramMB": 16.2, 
+2026-12-23 13:47:51 -> tool  onescript_screenshot(name, clean)
+2026-12-23 13:47:51 <- onescript_screenshot (0.1s): {  "ok": true,  "data": {   "path": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\O
+2026-12-23 13:48:05 -> tool  onescript_script(action, name, code)
+2026-12-23 13:48:05 <- onescript_script (0.3s): {  "ok": true,  "data": {   "path": "Scripts/ParkourGame.cs",   "result": {    "
+2026-12-23 13:48:09 -> tool  onescript_scene(action)
+2026-12-23 13:48:09 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Edit",   "simulating": false  } }
+2026-12-23 13:48:13 -> tool  onescript_scene(action)
+2026-12-23 13:48:13 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 13:48:17 -> tool  onescript_logs(since, limit)
+2026-12-23 13:48:17 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 31,   "logs": [    {     "id": 29,     "time
+2026-12-23 13:48:22 -> tool  onescript_screenshot(name, clean)
+2026-12-23 13:48:22 <- onescript_screenshot (0.2s): {  "ok": true,  "data": {   "path": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\O
+2026-12-23 13:48:34 -> tool  onescript_vision_check(target, name, takeFreshCapture, includeBase64)
+2026-12-23 13:48:34 <- onescript_vision_check (0.0s): {  "ok": true,  "target": "capture",  "name": "parkour_hud",  "imagePath": "C:\\
+2026-12-23 13:48:39 -> tool  onescript_audit_controls(requiredActions)
+2026-12-23 13:48:39 <- onescript_audit_controls (0.0s): {  "ok": true,  "hasVirtualJoystick": false,  "touchButtonsCount": 0,  "boundMob
+2026-12-23 13:49:52 Roblox Studio disconnected - re-enable its MCP server (toggle off/on).
+2026-12-23 13:50:01 Place closed (Studio app still connected).
+2026-12-23 13:50:14 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-23 13:50:14 [roblox] restarting...
+2026-12-23 13:50:14 [roblox] stdout closed (process ended, exit code None)
+2026-12-23 13:50:14 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-23 13:50:14 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-23 13:50:14 [roblox] MCP server up  (16 tools advertised)
+2026-12-23 13:50:20 Roblox Studio connected - 16 tools ready.
+2026-12-23 13:50:21 Place loaded in Studio.
+2026-12-23 13:54:02 -> tool  onescript_scene(batch)
+2026-12-23 13:54:02 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "count": 5,   "results": [    {     "id": 1,     "na
+2026-12-23 13:54:09 -> tool  onescript_scene(batch)
+2026-12-23 13:54:09 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "count": 4,   "results": [    {     "id": 6,     "na
+2026-12-23 13:55:57 -> tool  onescript_anim(action, entity, position, colors, shading, outline)
+2026-12-23 13:55:58 <- onescript_anim (0.0s): {  "ok": true,  "data": {   "entity": "Player",   "created": true,   "bones": [ 
+2026-12-23 13:56:09 -> tool  onescript_scene(action, name, collider, rigidbody, camera)
+2026-12-23 13:56:09 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 13:56:16 -> tool  onescript_script(action, name, code)
+2026-12-23 13:56:16 <- onescript_script (0.5s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 13:56:23 -> tool  onescript_script(action, name, code)
+2026-12-23 13:56:24 <- onescript_script (0.6s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 13:58:07 -> tool  onescript_ui(action, elements)
+2026-12-23 13:58:07 <- onescript_ui (0.0s): {  "ok": false,  "status": 400,  "error": "Falta 'id'" }
+2026-12-23 13:58:13 -> tool  onescript_ui(action, id, type, anchor, radius, axisX, axisY, floating)
+2026-12-23 13:58:13 <- onescript_ui (0.0s): {  "ok": false,  "status": 400,  "error": "'anchor' debe ser [x, y]" }
+2026-12-23 13:58:19 -> tool  onescript_ui(action, id, type, anchor, radius, axisX, axisY, floating)
+2026-12-23 13:58:19 <- onescript_ui (0.0s): {  "ok": true,  "data": {   "id": "pk_move",   "type": "joystick",   "anchor": [
+2026-12-23 13:58:27 -> tool  onescript_ui(action, id, type, anchor, radius, input, label, color)
+2026-12-23 13:58:27 <- onescript_ui (0.0s): {  "ok": true,  "data": {   "id": "pk_jump",   "type": "button",   "anchor": [  
+2026-12-23 14:03:09 -> tool  get_studio_state()
+2026-12-23 14:03:09 <- get_studio_state (0.0s): {  "ok": true,  "text": "Available DataModels: OneScriptEngine | Current Studio 
+2026-12-23 14:03:15 -> tool  onescript_status(entities)
+2026-12-23 14:03:15 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.67,   "ramMB": 15.8, 
+2026-12-23 14:03:20 -> tool  onescript_project(action)
+2026-12-23 14:03:20 <- onescript_project (0.0s): {  "ok": true,  "projectDir": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\OneScri
+2026-12-23 14:03:25 -> tool  onescript_project(action, path)
+2026-12-23 14:03:25 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/ParkourController.cs",  "sizeBytes": 838,  "con
+2026-12-23 14:03:30 -> tool  onescript_project(action, path)
+2026-12-23 14:03:30 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/ParkourGame.cs",  "sizeBytes": 4236,  "content"
+2026-12-23 14:03:34 -> tool  onescript_project(action, path)
+2026-12-23 14:03:34 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/PlayerController.cs",  "sizeBytes": 2606,  "con
+2026-12-23 14:03:38 -> tool  onescript_project(action, path)
+2026-12-23 14:03:38 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/Jugador.cs",  "sizeBytes": 3563,  "content": "p
+2026-12-23 14:03:44 -> tool  onescript_project(action, path)
+2026-12-23 14:03:44 <- onescript_project (0.0s): {  "ok": true,  "path": "Scripts/Juego.cs",  "sizeBytes": 6620,  "content": "pub
+2026-12-23 14:03:48 -> tool  onescript_project(action, path)
+2026-12-23 14:03:48 <- onescript_project (0.0s): {  "ok": true,  "path": "Scenes/demo.scene.json",  "sizeBytes": 97400,  "content
+2026-12-23 14:03:55 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:03:55 <- onescript_inspect (0.2s): {  "ok": true,  "entity": {   "ok": true,   "data": {    "entity": {     "id": 1
+2026-12-23 14:04:03 -> tool  onescript_logs(level, limit)
+2026-12-23 14:04:03 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 20,   "logs": [    {     "id": 6,     "time"
+2026-12-23 14:05:39 -> tool  onescript_ui(action)
+2026-12-23 14:05:39 <- onescript_ui (0.0s): {  "ok": true,  "data": {   "touch": [    {     "id": "pk_move",     "type": "jo
+2026-12-23 14:06:45 -> tool  onescript_script(action, name, code)
+2026-12-23 14:06:46 <- onescript_script (0.6s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:06:53 -> tool  onescript_script(action, name, code)
+2026-12-23 14:06:54 <- onescript_script (0.4s): {  "ok": true,  "data": {   "path": "Scripts/ParkourGame.cs",   "result": {    "
+2026-12-23 14:07:11 -> tool  onescript_script(action, name, code)
+2026-12-23 14:07:13 <- onescript_script (1.9s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:07:19 -> tool  onescript_scene(batch)
+2026-12-23 14:07:19 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "count": 3,   "results": [    {     "id": 29,     "n
+2026-12-23 14:07:24 -> tool  onescript_script(action, entity, script, fields)
+2026-12-23 14:07:24 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "Player",   "script": "ParkourController",
+2026-12-23 14:07:28 -> tool  onescript_script(action, entity, script)
+2026-12-23 14:07:28 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "GameManager",   "script": "ParkourGame", 
+2026-12-23 14:07:33 -> tool  onescript_audit_controls(requiredActions)
+2026-12-23 14:07:33 <- onescript_audit_controls (0.0s): {  "ok": true,  "hasVirtualJoystick": false,  "touchButtonsCount": 0,  "boundMob
+2026-12-23 14:07:38 -> tool  onescript_ui(action)
+2026-12-23 14:07:38 <- onescript_ui (0.0s): {  "ok": true,  "data": {   "touch": [    {     "id": "pk_move",     "type": "jo
+2026-12-23 14:07:43 -> tool  onescript_logs(level, limit)
+2026-12-23 14:07:43 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 23,   "logs": [    {     "id": 6,     "time"
+2026-12-23 14:07:48 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:07:48 <- onescript_inspect (0.2s): {  "ok": true,  "entity": {   "ok": true,   "data": {    "entity": {     "id": 2
+2026-12-23 14:07:55 -> tool  onescript_audit_controls(requiredActions)
+2026-12-23 14:07:55 <- onescript_audit_controls (0.0s): {  "ok": true,  "hasVirtualJoystick": false,  "touchButtonsCount": 0,  "boundMob
+2026-12-23 14:08:01 -> tool  onescript_ui(action, element)
+2026-12-23 14:08:01 <- onescript_ui (0.0s): {  "ok": false,  "status": 400,  "error": "Falta 'id'" }
+2026-12-23 14:08:06 -> tool  onescript_ui(action, type, id, anchor, radius, axisX, axisY, floating, color)
+2026-12-23 14:08:06 <- onescript_ui (0.0s): {  "ok": false,  "status": 400,  "error": "Ya existe el control 'pk_move' (usa a
+2026-12-23 14:08:11 -> tool  onescript_ui(action, type, id, anchor, radius, axisX, axisY, floating, color, visible)
+2026-12-23 14:08:11 <- onescript_ui (0.0s): {  "ok": true,  "data": {   "id": "pk_move",   "type": "joystick",   "anchor": [
+2026-12-23 14:08:17 -> tool  onescript_audit_controls(requiredActions)
+2026-12-23 14:08:17 <- onescript_audit_controls (0.0s): {  "ok": true,  "hasVirtualJoystick": false,  "touchButtonsCount": 0,  "boundMob
+2026-12-23 14:08:21 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:08:22 <- onescript_inspect (0.1s): {  "ok": true,  "entity": {   "ok": true,   "data": {    "entity": {     "id": 1
+2026-12-23 14:08:27 -> tool  onescript_screenshot(name, clean)
+2026-12-23 14:08:27 <- onescript_screenshot (0.1s): {  "ok": true,  "data": {   "path": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\O
+2026-12-23 14:08:32 -> tool  onescript_status(entities)
+2026-12-23 14:08:32 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.68,   "ramMB": 12.3, 
+2026-12-23 14:10:16 -> tool  onescript_script(action, name, code)
+2026-12-23 14:10:17 <- onescript_script (0.4s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:10:21 -> tool  onescript_script(action, entity, script, fields)
+2026-12-23 14:10:21 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "Player",   "script": "ParkourController",
+2026-12-23 14:12:08 -> tool  onescript_script(action, name, code)
+2026-12-23 14:12:09 <- onescript_script (0.5s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:12:14 -> tool  onescript_logs(limit)
+2026-12-23 14:12:14 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 29,   "logs": [    {     "id": 5,     "time"
+2026-12-23 14:12:22 -> tool  onescript_scene(action)
+2026-12-23 14:12:22 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Edit",   "simulating": false  } }
+2026-12-23 14:12:26 -> tool  onescript_scene(action)
+2026-12-23 14:12:26 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 14:12:30 -> tool  onescript_logs(since, limit)
+2026-12-23 14:12:30 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 31,   "logs": [    {     "id": 30,     "time
+2026-12-23 14:12:34 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:12:35 <- onescript_inspect (0.1s): {  "ok": true,  "entity": {   "ok": true,   "data": {    "entity": {     "id": 1
+2026-12-23 14:12:39 -> tool  onescript_script(action, entity, script, fields)
+2026-12-23 14:12:39 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "Player",   "script": "ParkourController",
+2026-12-23 14:12:43 -> tool  onescript_scene(action)
+2026-12-23 14:12:43 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Edit",   "simulating": false  } }
+2026-12-23 14:12:47 -> tool  onescript_scene(action)
+2026-12-23 14:12:47 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 14:12:52 -> tool  onescript_logs(limit)
+2026-12-23 14:12:52 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 34,   "logs": [    {     "id": 20,     "time
+2026-12-23 14:12:57 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:12:57 <- onescript_inspect (0.0s): {  "ok": false,  "status": 404,  "error": "No existe la entidad 'GameManager'" }
+2026-12-23 14:12:59 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:12:59 <- onescript_inspect (0.0s): {  "ok": false,  "status": 404,  "error": "No existe la entidad 'GameManager'" }
+2026-12-23 14:13:01 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:13:01 <- onescript_inspect (0.0s): {  "ok": false,  "status": 404,  "error": "No existe la entidad 'GameManager'" }
+2026-12-23 14:13:03 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:13:03 <- onescript_inspect (0.0s): {  "ok": false,  "status": 404,  "error": "No existe la entidad 'GameManager'" }
+2026-12-23 14:13:05 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:13:06 <- onescript_inspect (0.0s): {  "ok": false,  "status": 404,  "error": "No existe la entidad 'GameManager'" }
+2026-12-23 14:15:28 -> tool  onescript_scene(action, name)
+2026-12-23 14:15:28 <- onescript_scene (0.0s): {  "ok": false,  "status": 404,  "error": "No existe la entidad 'GameManager'" }
+2026-12-23 14:15:34 -> tool  onescript_scene(action, name, primitive, position, scale, color, collider)
+2026-12-23 14:15:34 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 29,   "name": "GameManager",   "parent": null,
+2026-12-23 14:15:39 -> tool  onescript_script(action, entity, script)
+2026-12-23 14:15:39 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "GameManager",   "script": "ParkourGame", 
+2026-12-23 14:15:43 -> tool  onescript_scene(action, path)
+2026-12-23 14:15:43 <- onescript_scene (0.1s): {  "ok": true,  "data": {   "path": "C:\\Users\\DELL 3580\\Desktop\\OneScript\\O
+2026-12-23 14:15:52 -> tool  onescript_script(action, name, code)
+2026-12-23 14:15:52 <- onescript_script (0.4s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:16:08 -> tool  onescript_script(action, name, code)
+2026-12-23 14:16:08 <- onescript_script (0.4s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:16:13 -> tool  onescript_scene(action)
+2026-12-23 14:16:13 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Edit",   "simulating": false  } }
+2026-12-23 14:16:17 -> tool  onescript_scene(action)
+2026-12-23 14:16:17 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 14:16:22 -> tool  onescript_scene(action, name)
+2026-12-23 14:16:22 <- onescript_scene (0.0s): {  "ok": false,  "status": 404,  "error": "No existe la entidad 'GameManager'" }
+2026-12-23 14:16:27 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:16:28 <- onescript_inspect (0.2s): {  "ok": true,  "entity": {   "ok": true,   "data": {    "entity": {     "id": 1
+2026-12-23 14:16:39 -> tool  onescript_project(action, path)
+2026-12-23 14:16:39 <- onescript_project (0.0s): {  "ok": true,  "path": "Scenes/main.scene.json",  "sizeBytes": 22007,  "content
+2026-12-23 14:16:56 -> tool  onescript_scene(batch)
+2026-12-23 14:16:56 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "count": 3,   "results": [    {     "id": 29,     "n
+2026-12-23 14:17:00 -> tool  onescript_script(action, entity, script)
+2026-12-23 14:17:00 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "GameManager",   "script": "ParkourGame", 
+2026-12-23 14:17:04 -> tool  onescript_script(action, entity, script, fields)
+2026-12-23 14:17:04 <- onescript_script (0.0s): {  "ok": true,  "data": {   "entity": "Player",   "script": "ParkourController",
+2026-12-23 14:17:09 -> tool  onescript_logs(since, limit)
+2026-12-23 14:17:09 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 47,   "logs": [    {     "id": 35,     "time
+2026-12-23 14:17:15 -> tool  get_studio_state()
+2026-12-23 14:17:15 <- get_studio_state (0.0s): {  "ok": true,  "text": "Available DataModels: OneScriptEngine | Current Studio 
+2026-12-23 14:17:48 -> tool  onescript_scene(action)
+2026-12-23 14:17:48 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "mode": "Play",   "simulating": true  } }
+2026-12-23 14:17:52 -> tool  onescript_scene(action)
+2026-12-23 14:17:52 <- onescript_scene (0.0s): {  "ok": true,  "data": [   {    "id": 1,    "name": "PK_Start",    "parent": nu
+2026-12-23 14:17:57 -> tool  onescript_logs(since, limit)
+2026-12-23 14:17:57 <- onescript_logs (0.0s): {  "ok": true,  "data": {   "last": 48,   "logs": [    {     "id": 48,     "time
+2026-12-23 14:18:01 -> tool  onescript_ui(action)
+2026-12-23 14:18:01 <- onescript_ui (0.0s): {  "ok": true,  "data": {   "touch": [    {     "id": "pk_move",     "type": "jo
+2026-12-23 14:18:55 -> tool  onescript_script(action, name, code)
+2026-12-23 14:18:55 <- onescript_script (0.4s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:18:59 -> tool  onescript_status(entities)
+2026-12-23 14:18:59 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.67,   "ramMB": 16.5, 
+2026-12-23 14:20:43 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:20:43 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:20:45 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:20:45 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:20:47 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:20:47 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:20:50 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:20:50 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:20:52 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:20:52 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:22:41 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:22:41 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:22:44 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:22:44 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:22:46 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:22:46 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:22:52 -> tool  onescript_inspect(name, rayDistance)
+2026-12-23 14:22:52 <- onescript_inspect (0.2s): {  "ok": true,  "entity": {   "ok": true,   "data": {    "entity": {     "id": 1
+2026-12-23 14:23:07 -> tool  onescript_status(entities)
+2026-12-23 14:23:07 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.67,   "ramMB": 16.6, 
+2026-12-23 14:23:31 -> tool  onescript_scene(action, name, camera)
+2026-12-23 14:23:31 <- onescript_scene (0.0s): {  "ok": true,  "data": {   "id": 10,   "name": "Player",   "parent": null,   "a
+2026-12-23 14:23:36 -> tool  onescript_status(entities)
+2026-12-23 14:23:36 <- onescript_status (0.0s): {  "ok": true,  "data": {   "fps": 60,   "frameTimeMs": 16.68,   "ramMB": 16.5, 
+2026-12-23 14:27:03 -> tool  onescript_script(action, name, code)
+2026-12-23 14:27:03 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ParkourController.cs",   "result": 
+2026-12-23 14:27:09 -> tool  onescript_memory(action, target)
+2026-12-23 14:27:09 <- onescript_memory (0.0s): {  "ok": true,  "target": "engine",  "file": "C:\\Users\\DELL 3580\\Desktop\\One
+2026-12-23 14:27:32 -> tool  onescript_script(action, name, code)
+2026-12-23 14:27:32 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 14:27:34 -> tool  onescript_script(action, name, code)
+2026-12-23 14:27:34 <- onescript_script (0.0s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 14:27:37 -> tool  onescript_script(action, name, code)
+2026-12-23 14:27:37 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 14:27:40 -> tool  onescript_script(action, name, code)
+2026-12-23 14:27:40 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 14:27:43 -> tool  onescript_script(action, name, code)
+2026-12-23 14:27:43 <- onescript_script (0.1s): {  "ok": true,  "data": {   "path": "Scripts/ApiProbe.cs",   "result": {    "com
+2026-12-23 14:28:49 -> tool  onescript_script(action, entity, script)
+2026-12-23 14:28:49 <- onescript_script (0.0s): {  "ok": false,  "status": 404,  "error": "No hay un script compilado llamado 'A
+2026-12-23 14:36:38 extension disconnected  [0 client(s)]
+2026-12-23 15:00:50 extension connected  (127.0.0.1)  [1 client(s)]

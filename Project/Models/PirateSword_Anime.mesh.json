@@ -1,0 +1,104 @@
+{
+  "name": "PirateSword_Anime",
+  "shading": "cel",
+  "outline": 0.02,
+  "outlineColor": "#0E1220",
+  "preview": true,
+  "spawn": true,
+  "position": [
+    6,
+    4.5,
+    0
+  ],
+  "parts": [
+    {
+      "type": "box",
+      "position": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.06,
+        1.55,
+        0.17
+      ],
+      "color": "#C9D6E3",
+      "bevel": 0.02,
+      "smooth": true
+    },
+    {
+      "type": "cone",
+      "position": [
+        0,
+        1.92,
+        0
+      ],
+      "radius": 0.09,
+      "height": 0.3,
+      "color": "#C9D6E3",
+      "smooth": true
+    },
+    {
+      "type": "box",
+      "position": [
+        0,
+        0.22,
+        0
+      ],
+      "scale": [
+        0.42,
+        0.07,
+        0.12
+      ],
+      "color": "#E8B93E",
+      "bevel": 0.02,
+      "smooth": true
+    },
+    {
+      "type": "sphere",
+      "position": [
+        0.24,
+        0.22,
+        0
+      ],
+      "radius": 0.06,
+      "color": "#E8B93E",
+      "smooth": true
+    },
+    {
+      "type": "sphere",
+      "position": [
+        -0.24,
+        0.22,
+        0
+      ],
+      "radius": 0.06,
+      "color": "#E8B93E",
+      "smooth": true
+    },
+    {
+      "type": "cylinder",
+      "position": [
+        0,
+        0.03,
+        0
+      ],
+      "radius": 0.045,
+      "height": 0.32,
+      "color": "#3A2A1E",
+      "smooth": true
+    },
+    {
+      "type": "sphere",
+      "position": [
+        0,
+        -0.16,
+        0
+      ],
+      "radius": 0.075,
+      "color": "#E8B93E",
+      "smooth": true
+    }
+  ]
+}
