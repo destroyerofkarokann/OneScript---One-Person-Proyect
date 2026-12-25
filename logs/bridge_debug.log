@@ -369,3 +369,59 @@
 2026-12-23 14:28:49 <- onescript_script (0.0s): {  "ok": false,  "status": 404,  "error": "No hay un script compilado llamado 'A
 2026-12-23 14:36:38 extension disconnected  [0 client(s)]
 2026-12-23 15:00:50 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-23 17:04:21 extension disconnected  [0 client(s)]
+2026-12-23 17:20:25 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-23 17:39:02 extension disconnected  [0 client(s)]
+2026-12-24 16:08:43 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-24 16:12:55 extension disconnected  [0 client(s)]
+2026-12-24 16:28:29 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-24 16:29:43 Roblox Studio disconnected - re-enable its MCP server (toggle off/on).
+2026-12-24 16:30:07 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-24 16:30:07 [roblox] restarting...
+2026-12-24 16:30:11 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-24 16:30:26 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-24 16:30:26 [roblox] MCP server up  (16 tools advertised)
+2026-12-24 16:30:38 Place closed (Studio app still connected).
+2026-12-24 16:31:39 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-24 16:31:39 [roblox] restarting...
+2026-12-24 16:31:39 [roblox] stdout closed (process ended, exit code None)
+2026-12-24 16:31:39 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-24 16:31:40 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-24 16:31:40 [roblox] MCP server up  (16 tools advertised)
+2026-12-24 16:33:09 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-24 16:33:09 [roblox] restarting...
+2026-12-24 16:33:10 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-24 16:33:10 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-24 16:33:10 [roblox] MCP server up  (16 tools advertised)
+2026-12-24 16:34:40 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-24 16:34:40 [roblox] restarting...
+2026-12-24 16:34:41 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-24 16:34:41 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-24 16:34:41 [roblox] MCP server up  (16 tools advertised)
+2026-12-24 16:36:18 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-24 16:36:18 [roblox] restarting...
+2026-12-24 16:36:18 [roblox] stdout closed (process ended, exit code None)
+2026-12-24 16:36:19 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-24 16:36:19 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-24 16:36:19 [roblox] MCP server up  (16 tools advertised)
+2026-12-24 16:37:48 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-24 16:37:48 [roblox] restarting...
+2026-12-24 16:37:48 [roblox] stdout closed (process ended, exit code None)
+2026-12-24 16:37:49 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-24 16:37:49 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-24 16:37:49 [roblox] MCP server up  (16 tools advertised)
+2026-12-24 16:39:31 Roblox Studio proxy looks stuck (known StudioMCP disconnect bug) - restarting it to recover.
+2026-12-24 16:39:31 [roblox] restarting...
+2026-12-24 16:39:33 [roblox] launching  (C:\Users\DELL 3580\AppData\Local\Programs\Python\Python312\python.exe C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\onescript_mcp.py)
+2026-12-24 16:39:35 [roblox] stderr: [onescript-mcp] ready v2.1.0, engine at http://localhost:5050, project at C:\Users\DELL 3580\Desktop\OneScript\OneScript---One-Person-Proyect\Project
+2026-12-24 16:39:35 [roblox] MCP server up  (16 tools advertised)
+2026-12-24 16:39:45 Roblox Studio connected - 16 tools ready.
+2026-12-24 16:39:46 Place loaded in Studio.
+2026-12-24 19:15:57 extension disconnected  [0 client(s)]
+2026-12-25 12:59:11 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-25 12:59:50 extension disconnected  [0 client(s)]
+2026-12-25 12:59:53 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-25 13:25:38 extension disconnected  [0 client(s)]
+2026-12-25 17:18:41 extension connected  (127.0.0.1)  [1 client(s)]
+2026-12-25 17:19:41 extension disconnected  [0 client(s)]
+2026-12-25 17:19:46 extension connected  (127.0.0.1)  [1 client(s)]
