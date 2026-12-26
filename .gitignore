@@ -11,3 +11,8 @@ Project/Captures/
 Project/Saves/
 .vs/
 *.user
+bin/
+obj/
+__pycache__/
+*.pyc
+logs/
