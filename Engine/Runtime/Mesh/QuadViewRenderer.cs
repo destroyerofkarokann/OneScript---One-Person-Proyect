@@ -11,8 +11,24 @@ public static class QuadViewRenderer
 
     static readonly Color Background = new(236, 239, 243, 255);
     static readonly Color Label = new(70, 76, 88, 255);
+    static readonly Color Measure = new(28, 110, 200, 255);
 
-    public static void Render(MeshData data, ShaderLibrary shaders, string path, Shading shading = Shading.Cel, float outline = 0.02f, Color? outlineColor = null)
+    static void Dimension(ref Image sheet, float x0, float y0, float x1, float y1, string text)
+    {
+        bool vertical = x0 == x1;
+        Vector2 a = new(x0, y0), b = new(x1, y1), tick = vertical ? new Vector2(5, 0) : new Vector2(0, 5);
+        Raylib.ImageDrawLineV(ref sheet, a, b, Measure);
+        Raylib.ImageDrawLineV(ref sheet, a - tick, a + tick, Measure);
+        Raylib.ImageDrawLineV(ref sheet, b - tick, b + tick, Measure);
+        var label = Raylib.ImageText(text, 20, Measure);
+        if (vertical) Raylib.ImageRotateCCW(ref label);
+        var mid = (a + b) * 0.5f;
+        float x = vertical ? mid.X - label.Width - 5 : mid.X - label.Width * 0.5f, y = vertical ? mid.Y - label.Height * 0.5f : mid.Y + 6;
+        Raylib.ImageDraw(ref sheet, label, new Rectangle(0, 0, label.Width, label.Height), new Rectangle(x, y, label.Width, label.Height), Color.White);
+        Raylib.UnloadImage(label);
+    }
+
+    public static void Render(MeshData data, ShaderLibrary shaders, string path, Shading shading = Shading.Cel, float outline = 0.02f, Color? outlineColor = null, bool wireframe = false)
     {
         var bounds = data.Bounds;
         var center = (bounds.Min + bounds.Max) * 0.5f;
@@ -47,7 +63,7 @@ public static class QuadViewRenderer
                     Up = v.Up,
                     Target = center,
                     Projection = v.Ortho ? CameraProjection.Orthographic : CameraProjection.Perspective,
-                    FovY = v.Ortho ? v.Extent * 1.2f + scaledOutline * 2 : 40f,
+                    FovY = v.Ortho ? v.Extent * 1.38f + scaledOutline * 2 : 40f,
                     Position = center + v.Dir * (v.Ortho ? radius * 4f : radius / MathF.Sin(20f * MathF.PI / 180f) * 1.1f)
                 };
 
@@ -60,13 +76,20 @@ public static class QuadViewRenderer
                     FogColor = Vector3.One,
                     FogDensity = 0f,
                     ViewPosition = cam.Position,
-                    Time = 0f
+                    Time = 0f,
+                    CelSoftness = 0.03f
                 });
+                shaders.SetShadow(null);
+                shaders.SetLights(null);
+                shaders.SetSceneDepth(0, Cell, Cell);
+                shaders.SetSurface(shading, Surface.Plain with { Rim = new Vector4(1f, 1f, 1f, 0.2f), RimPower = 3.5f });
+                if (shading == Shading.Water) shaders.SetWater(new WaterLook(Vector4.Zero, new Vector4(0.1f, 0.25f, 0.4f, 2.5f), Vector4.Zero, 0f));
 
                 Raylib.BeginTextureMode(target);
                 Raylib.ClearBackground(Background);
                 Raylib.BeginMode3D(cam);
                 Raylib.DrawModel(model, Vector3.Zero, 1f, Color.White);
+                if (wireframe) Raylib.DrawModelWires(model, Vector3.Zero, 1f, Color.Black);
                 if (hasOutline)
                 {
                     ShaderLibrary.BeginOutlinePass();
@@ -84,6 +107,12 @@ public static class QuadViewRenderer
                 Raylib.ImageDrawRectangleLines(ref sheet, new Rectangle(x, y, Cell, Cell), 1, new Color(200, 205, 212, 255));
                 Raylib.ImageDrawText(ref sheet, v.Name, x + 12, y + 10, 20, Label);
                 Raylib.UnloadImage(img);
+                if (!v.Ortho) continue;
+                float scale = Cell / cam.FovY;
+                float w = (i == 1 ? size.Z : size.X) * scale * 0.5f, h = (i == 2 ? size.Z : size.Y) * scale * 0.5f;
+                int cx = x + Cell / 2, cy = y + Cell / 2;
+                Dimension(ref sheet, cx - w, cy + h + 14, cx + w, cy + h + 14, i == 1 ? $"Depth {size.Z:0.00} m" : $"Width {size.X:0.00} m");
+                Dimension(ref sheet, cx - w - 14, cy - h, cx - w - 14, cy + h, i == 2 ? $"Depth {size.Z:0.00} m" : $"Height {size.Y:0.00} m");
             }
 
             var s = size;

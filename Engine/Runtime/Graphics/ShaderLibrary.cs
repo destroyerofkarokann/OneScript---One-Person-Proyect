@@ -16,217 +16,67 @@ public struct LightingParams
     public float FogDensity;
     public Vector3 ViewPosition;
     public float Time;
+    public float CelSoftness;
 }
+
+public readonly record struct Surface(Vector4 Rim, float RimPower, Vector4 ShadowTint, float Receive, Vector2 Tiling, float NormalStrength)
+{
+    public static readonly Surface Plain = new(Vector4.Zero, 3f, Vector4.Zero, 1f, Vector2.One, 0f);
+}
+
+public readonly record struct WaterLook(Vector4 Wave, Vector4 Deep, Vector4 Foam, float FoamWidth);
 
 public sealed class ShaderLibrary : IDisposable
 {
-    const string StandardVertex = @"
-in vec3 vertexPosition;
-in vec2 vertexTexCoord;
-in vec3 vertexNormal;
-in vec4 vertexColor;
-uniform mat4 mvp;
-uniform mat4 matModel;
-uniform mat4 matNormal;
-out vec3 fragPosition;
-out vec2 fragTexCoord;
-out vec3 fragNormal;
-out vec4 fragColor;
-void main()
-{
-    fragPosition = vec3(matModel * vec4(vertexPosition, 1.0));
-    fragTexCoord = vertexTexCoord;
-    fragNormal = normalize(vec3(matNormal * vec4(vertexNormal, 0.0)));
-    fragColor = vertexColor;
-    gl_Position = mvp * vec4(vertexPosition, 1.0);
-}";
-
-    const string FragmentInputs = @"
-in vec3 fragPosition;
-in vec2 fragTexCoord;
-in vec3 fragNormal;
-in vec4 fragColor;
-uniform sampler2D texture0;
-uniform vec4 colDiffuse;
-uniform vec3 sunDirection;
-uniform vec3 sunColor;
-uniform vec3 ambientColor;
-uniform vec3 shadowColor;
-uniform vec3 viewPosition;
-uniform vec3 fogColor;
-uniform float fogDensity;
-uniform float time;
-uniform vec4 waveParams;
-out vec4 finalColor;
-vec3 applyFog(vec3 color)
-{
-    float dist = length(viewPosition - fragPosition);
-    float fog = clamp(1.0 - exp(-fogDensity * dist), 0.0, 1.0);
-    return mix(color, fogColor, fog);
-}";
-
-    const string LitFragment = FragmentInputs + @"
-void main()
-{
-    vec4 base = texture(texture0, fragTexCoord) * colDiffuse * fragColor;
-    vec3 n = normalize(fragNormal);
-    float diffuse = max(dot(n, -sunDirection), 0.0);
-    vec3 color = base.rgb * (ambientColor + sunColor * diffuse);
-    finalColor = vec4(applyFog(color), base.a);
-}";
-
-    const string CelFragment = FragmentInputs + @"
-void main()
-{
-    vec4 base = texture(texture0, fragTexCoord) * colDiffuse * fragColor;
-    vec3 n = normalize(fragNormal);
-    float nd = dot(n, -sunDirection);
-    float band = nd > 0.45 ? 1.0 : (nd > 0.0 ? 0.62 : 0.0);
-    vec3 light = mix(shadowColor, sunColor, band) + ambientColor * 0.2;
-    finalColor = vec4(applyFog(base.rgb * light), base.a);
-}";
-
-    const string UnlitFragment = FragmentInputs + @"
-void main()
-{
-    vec4 base = texture(texture0, fragTexCoord) * colDiffuse * fragColor;
-    finalColor = vec4(applyFog(base.rgb), base.a);
-}";
-
-    const string WaterVertex = @"
-in vec3 vertexPosition;
-in vec2 vertexTexCoord;
-in vec3 vertexNormal;
-in vec4 vertexColor;
-uniform mat4 matModel;
-uniform mat4 matView;
-uniform mat4 matProjection;
-uniform float time;
-uniform vec4 waveParams;
-out vec3 fragPosition;
-out vec2 fragTexCoord;
-out vec3 fragNormal;
-out vec4 fragColor;
-void main()
-{
-    vec4 world = matModel * vec4(vertexPosition, 1.0);
-    float a = waveParams.x;
-    float f = waveParams.y;
-    float s = waveParams.z;
-    float p1 = world.x * f + time * s;
-    float p2 = world.z * f * 0.8 + time * s * 1.3;
-    world.y += (sin(p1) + cos(p2)) * a * 0.5;
-    float dx = cos(p1) * a * 0.5 * f;
-    float dz = -sin(p2) * a * 0.5 * f * 0.8;
-    fragNormal = normalize(vec3(-dx, 1.0, -dz));
-    fragPosition = world.xyz;
-    fragTexCoord = vertexTexCoord;
-    fragColor = vertexColor;
-    gl_Position = matProjection * matView * world;
-}";
-
-    const string WaterFragment = FragmentInputs + @"
-void main()
-{
-    float scroll = waveParams.w;
-    vec2 uv = fragPosition.xz * 0.35 + vec2(time * scroll, time * scroll * 0.6);
-    float ripple = sin(uv.x * 6.0 + sin(uv.y * 4.0)) * sin(uv.y * 5.0 + sin(uv.x * 3.0 + time));
-    vec4 tex = texture(texture0, fragTexCoord + vec2(time * scroll, time * scroll * 0.6));
-    vec4 base = tex * colDiffuse * fragColor;
-    vec3 n = normalize(fragNormal);
-    float diffuse = max(dot(n, -sunDirection), 0.0);
-    vec3 v = normalize(viewPosition - fragPosition);
-    float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-    vec3 h = normalize(v - sunDirection);
-    float spec = pow(max(dot(n, h), 0.0), 64.0);
-    vec3 color = base.rgb * (ambientColor + sunColor * diffuse * 0.8) + ripple * 0.06 + sunColor * spec * 0.6 + fresnel * 0.25;
-    float alpha = clamp(base.a + fresnel * 0.3, 0.0, 1.0);
-    finalColor = vec4(applyFog(color), alpha);
-}";
-
-    const string InstancedVertex = @"
-in vec3 vertexPosition;
-in vec2 vertexTexCoord;
-in vec3 vertexNormal;
-in vec4 vertexColor;
-in mat4 instanceTransform;
-uniform mat4 mvp;
-out vec3 fragPosition;
-out vec2 fragTexCoord;
-out vec3 fragNormal;
-out vec4 fragColor;
-void main()
-{
-    vec4 world = instanceTransform * vec4(vertexPosition, 1.0);
-    fragPosition = world.xyz;
-    fragTexCoord = vertexTexCoord;
-    fragNormal = normalize(mat3(instanceTransform) * vertexNormal);
-    fragColor = vertexColor;
-    gl_Position = mvp * world;
-}";
-
-    const string OutlineVertex = @"
-in vec3 vertexPosition;
-in vec3 vertexNormal;
-uniform mat4 mvp;
-uniform mat4 matModel;
-uniform float outlineWidth;
-out vec3 fragPosition;
-void main()
-{
-    vec3 n = length(vertexNormal) > 0.0001 ? normalize(vertexNormal) : vec3(0.0);
-    vec3 p = vertexPosition + n * outlineWidth;
-    fragPosition = vec3(matModel * vec4(p, 1.0));
-    gl_Position = mvp * vec4(p, 1.0);
-}";
-
-    const string OutlineFragment = @"
-in vec3 fragPosition;
-uniform vec4 outlineColor;
-uniform vec3 viewPosition;
-uniform vec3 fogColor;
-uniform float fogDensity;
-out vec4 finalColor;
-void main()
-{
-    float dist = length(viewPosition - fragPosition);
-    float fog = clamp(1.0 - exp(-fogDensity * dist), 0.0, 1.0);
-    finalColor = vec4(mix(outlineColor.rgb, fogColor, fog), outlineColor.a);
-}";
-
     sealed class Program
     {
         public Shader Shader;
         public bool Valid;
         public int SunDirection, SunColor, Ambient, Shadow, View, FogColor, FogDensity, Time, Wave, OutlineWidth, OutlineColor;
+        public int CelSoftness, Rim, RimPower, ShadowTint, Receive, Tiling, NormalStrength;
+        public int ShadowMap, LightMatrix, ShadowParams, SceneDepth, DepthParams, Resolution, Deep, Foam;
+        public int LightCount, LightPosition, LightDirection, LightColor, Lights;
+        public Surface Surface;
+        public bool HasSurface;
     }
 
     const int InstancedLit = 4;
     const int InstancedCel = 5;
+    const int ShadowSlot = 12;
+    const int DepthSlot = 13;
 
     readonly Program[] _programs = new Program[6];
     readonly Program _outline = new();
-    Material _outlineMaterial;
+    Material _outlineMaterial, _shadowMaterial, _shadowInstancedMaterial;
+    Program? _shadow, _shadowInstanced;
     bool _initialized;
+    float _depthEnabled;
+
+    public const float NearPlane = 0.01f;
+    public const float FarPlane = 1000f;
 
     public bool OutlineReady => _outline.Valid;
     public Material OutlineMaterial => _outlineMaterial;
+    public bool ShadowsReady => _shadow is { Valid: true };
+    public bool ShadowInstancingReady => _shadowInstanced is { Valid: true };
+    public Material ShadowMaterial => _shadowMaterial;
+    public Material ShadowInstancedMaterial => _shadowInstancedMaterial;
 
     public static string Header => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()
-        ? "#version 300 es\nprecision mediump float;\n"
+        ? "#version 300 es\nprecision highp float;\nprecision highp sampler2D;\n"
         : "#version 330\n";
 
     public void Init()
     {
         if (_initialized) return;
         _initialized = true;
-        _programs[(int)Shading.Lit] = Load("Lit", StandardVertex, LitFragment);
-        _programs[(int)Shading.Cel] = Load("Cel", StandardVertex, CelFragment);
-        _programs[(int)Shading.Unlit] = Load("Unlit", StandardVertex, UnlitFragment);
-        _programs[(int)Shading.Water] = Load("Water", WaterVertex, WaterFragment);
-        _programs[InstancedLit] = LoadInstanced("InstancedLit", LitFragment);
-        _programs[InstancedCel] = LoadInstanced("InstancedCel", CelFragment);
-        var outline = Load("Outline", OutlineVertex, OutlineFragment);
+        _programs[(int)Shading.Lit] = Load("Lit", ShaderSources.StandardVertex, ShaderSources.LitFragment);
+        _programs[(int)Shading.Cel] = Load("Cel", ShaderSources.StandardVertex, ShaderSources.CelFragment);
+        _programs[(int)Shading.Unlit] = Load("Unlit", ShaderSources.StandardVertex, ShaderSources.UnlitFragment);
+        _programs[(int)Shading.Water] = Load("Water", ShaderSources.WaterVertex, ShaderSources.WaterFragment);
+        _programs[InstancedLit] = LoadInstanced("InstancedLit", ShaderSources.LitFragment);
+        _programs[InstancedCel] = LoadInstanced("InstancedCel", ShaderSources.CelFragment);
+        var outline = Load("Outline", ShaderSources.OutlineVertex, ShaderSources.OutlineFragment);
         _outline.Shader = outline.Shader;
         _outline.Valid = outline.Valid;
         _outline.OutlineWidth = outline.OutlineWidth;
@@ -238,6 +88,18 @@ void main()
         {
             _outlineMaterial = Raylib.LoadMaterialDefault();
             _outlineMaterial.Shader = _outline.Shader;
+        }
+        _shadow = Load("Shadow", ShaderSources.ShadowVertex, ShaderSources.ShadowFragment);
+        _shadowInstanced = LoadInstanced("ShadowInstanced", ShaderSources.ShadowFragment, ShaderSources.ShadowInstancedVertex);
+        if (_shadow.Valid)
+        {
+            _shadowMaterial = Raylib.LoadMaterialDefault();
+            _shadowMaterial.Shader = _shadow.Shader;
+        }
+        if (_shadowInstanced.Valid)
+        {
+            _shadowInstancedMaterial = Raylib.LoadMaterialDefault();
+            _shadowInstancedMaterial.Shader = _shadowInstanced.Shader;
         }
     }
 
@@ -261,12 +123,35 @@ void main()
         p.Wave = Raylib.GetShaderLocation(p.Shader, "waveParams");
         p.OutlineWidth = Raylib.GetShaderLocation(p.Shader, "outlineWidth");
         p.OutlineColor = Raylib.GetShaderLocation(p.Shader, "outlineColor");
+        p.CelSoftness = Raylib.GetShaderLocation(p.Shader, "celSoftness");
+        p.Rim = Raylib.GetShaderLocation(p.Shader, "rimColor");
+        p.RimPower = Raylib.GetShaderLocation(p.Shader, "rimPower");
+        p.ShadowTint = Raylib.GetShaderLocation(p.Shader, "shadowTint");
+        p.Receive = Raylib.GetShaderLocation(p.Shader, "receiveShadow");
+        p.Tiling = Raylib.GetShaderLocation(p.Shader, "uvScale");
+        p.NormalStrength = Raylib.GetShaderLocation(p.Shader, "normalStrength");
+        p.ShadowMap = Raylib.GetShaderLocation(p.Shader, "shadowMap");
+        p.LightMatrix = Raylib.GetShaderLocation(p.Shader, "lightMatrix");
+        p.ShadowParams = Raylib.GetShaderLocation(p.Shader, "shadowParams");
+        p.SceneDepth = Raylib.GetShaderLocation(p.Shader, "sceneDepth");
+        p.DepthParams = Raylib.GetShaderLocation(p.Shader, "depthParams");
+        p.Resolution = Raylib.GetShaderLocation(p.Shader, "resolution");
+        p.Deep = Raylib.GetShaderLocation(p.Shader, "waterDeep");
+        p.Foam = Raylib.GetShaderLocation(p.Shader, "waterFoam");
+        p.LightCount = Raylib.GetShaderLocation(p.Shader, "lightCount");
+        p.LightPosition = Raylib.GetShaderLocation(p.Shader, "lightPosition");
+        p.LightDirection = Raylib.GetShaderLocation(p.Shader, "lightDirection");
+        p.LightColor = Raylib.GetShaderLocation(p.Shader, "lightColor");
+
+        if (p.ShadowMap >= 0) Raylib.SetShaderValue(p.Shader, p.ShadowMap, ShadowSlot, ShaderUniformDataType.Int);
+        if (p.SceneDepth >= 0) Raylib.SetShaderValue(p.Shader, p.SceneDepth, DepthSlot, ShaderUniformDataType.Int);
+        Apply(p, Surface.Plain);
         return p;
     }
 
-    static unsafe Program LoadInstanced(string name, string fs)
+    static unsafe Program LoadInstanced(string name, string fs, string vs = ShaderSources.InstancedVertex)
     {
-        var p = Load(name, InstancedVertex, fs);
+        var p = Load(name, vs, fs);
         if (p.Valid) p.Shader.Locs[(int)ShaderLocationIndex.MatrixModel] = Raylib.GetShaderLocationAttrib(p.Shader, "instanceTransform");
         return p;
     }
@@ -305,6 +190,7 @@ void main()
             Set(p.Shader, p.FogColor, l.FogColor);
             SetF(p.Shader, p.FogDensity, l.FogDensity);
             SetF(p.Shader, p.Time, l.Time);
+            SetF(p.Shader, p.CelSoftness, l.CelSoftness);
         }
         if (_outline.Valid)
         {
@@ -314,12 +200,79 @@ void main()
         }
     }
 
-    public void SetWave(Vector4 wave)
+    public void SetSurface(Shading s, in Surface surface)
     {
-        var p = _programs[(int)Shading.Water];
-        if (p is { Valid: true } && p.Wave >= 0) Raylib.SetShaderValue(p.Shader, p.Wave, wave, ShaderUniformDataType.Vec4);
+        if (_programs[(int)s] is { Valid: true } p) Apply(p, surface);
     }
 
+    public void SetSurfaceInstanced(Shading s, in Surface surface)
+    {
+        if (_programs[s == Shading.Cel ? InstancedCel : InstancedLit] is { Valid: true } p) Apply(p, surface);
+    }
+
+    static void Apply(Program p, in Surface s)
+    {
+        if (p.HasSurface && p.Surface == s) return;
+        p.Surface = s;
+        p.HasSurface = true;
+        Set4(p.Shader, p.Rim, s.Rim);
+        SetF(p.Shader, p.RimPower, s.RimPower);
+        Set4(p.Shader, p.ShadowTint, s.ShadowTint);
+        SetF(p.Shader, p.Receive, s.Receive);
+        Set2(p.Shader, p.Tiling, s.Tiling);
+        SetF(p.Shader, p.NormalStrength, s.NormalStrength);
+    }
+
+    public void SetLights(LightSet? set)
+    {
+        int count = set?.Count ?? 0;
+        foreach (var p in _programs)
+        {
+            if (p is not { Valid: true } || p.LightCount < 0 || (count == 0 && p.Lights == 0)) continue;
+            p.Lights = count;
+            Raylib.SetShaderValue(p.Shader, p.LightCount, count, ShaderUniformDataType.Int);
+            if (count == 0) continue;
+            Raylib.SetShaderValueV(p.Shader, p.LightPosition, set!.Positions, ShaderUniformDataType.Vec4, count);
+            Raylib.SetShaderValueV(p.Shader, p.LightDirection, set.Directions, ShaderUniformDataType.Vec4, count);
+            Raylib.SetShaderValueV(p.Shader, p.LightColor, set.Colors, ShaderUniformDataType.Vec4, count);
+        }
+    }
+
+    public void SetShadow(ShadowMap? map)
+
+    {
+        foreach (var p in _programs)
+        {
+            if (p is not { Valid: true } || p.ShadowParams < 0) continue;
+            Set4(p.Shader, p.ShadowParams, map?.Params ?? Vector4.Zero);
+            if (map != null && p.LightMatrix >= 0) Raylib.SetShaderValueMatrix(p.Shader, p.LightMatrix, map.Matrix);
+        }
+        if (map != null) Bind(ShadowSlot, map.DepthTexture);
+    }
+
+    static void Bind(int slot, uint texture)
+    {
+        Rlgl.ActiveTextureSlot(slot);
+        Rlgl.EnableTexture(texture);
+        Rlgl.ActiveTextureSlot(0);
+    }
+
+    public void SetSceneDepth(uint texture, int width, int height)
+    {
+        if (_programs[(int)Shading.Water] is not { Valid: true } p) return;
+        _depthEnabled = texture != 0 ? 1f : 0f;
+        Set2(p.Shader, p.Resolution, new Vector2(width, height));
+        if (texture != 0) Bind(DepthSlot, texture);
+    }
+
+    public void SetWater(in WaterLook look)
+    {
+        if (_programs[(int)Shading.Water] is not { Valid: true } p) return;
+        Set4(p.Shader, p.Wave, look.Wave);
+        Set4(p.Shader, p.Deep, look.Deep);
+        Set4(p.Shader, p.Foam, look.Foam);
+        Set4(p.Shader, p.DepthParams, new Vector4(_depthEnabled, NearPlane, FarPlane, look.FoamWidth));
+    }
     public void SetOutline(float width, Color color)
     {
         if (!_outline.Valid) return;
@@ -358,6 +311,16 @@ void main()
         if (loc >= 0) Raylib.SetShaderValue(s, loc, v, ShaderUniformDataType.Vec3);
     }
 
+    static void Set2(Shader s, int loc, Vector2 v)
+    {
+        if (loc >= 0) Raylib.SetShaderValue(s, loc, v, ShaderUniformDataType.Vec2);
+    }
+
+    static void Set4(Shader s, int loc, Vector4 v)
+    {
+        if (loc >= 0) Raylib.SetShaderValue(s, loc, v, ShaderUniformDataType.Vec4);
+    }
+
     static void SetF(Shader s, int loc, float v)
     {
         if (loc >= 0) Raylib.SetShaderValue(s, loc, v, ShaderUniformDataType.Float);
@@ -368,6 +331,9 @@ void main()
         foreach (var p in _programs)
             if (p is { Valid: true }) Raylib.UnloadShader(p.Shader);
         if (_outline.Valid) Raylib.UnloadShader(_outline.Shader);
+        if (_shadow is { Valid: true }) Raylib.UnloadShader(_shadow.Shader);
+        if (_shadowInstanced is { Valid: true }) Raylib.UnloadShader(_shadowInstanced.Shader);
+        _shadow = _shadowInstanced = null;
         Array.Clear(_programs);
         _outline.Valid = false;
     }

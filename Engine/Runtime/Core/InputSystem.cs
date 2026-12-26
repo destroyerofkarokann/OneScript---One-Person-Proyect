@@ -52,6 +52,8 @@ public readonly record struct InputBinding(BindingKind Kind, int Code, float Sig
     };
 }
 
+public enum PlatformMode { PC, Mobile }
+
 public enum TouchControlKind { Button, Joystick }
 
 public sealed class TouchControl
@@ -122,6 +124,9 @@ public sealed class InputSystem
     int _ptrCount;
     Vector2 _viewSize = new(1280, 720);
 
+    readonly Dictionary<string, (float Value, double Until)> _simulated = new(StringComparer.OrdinalIgnoreCase);
+
+    public PlatformMode Platform = OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() ? PlatformMode.Mobile : PlatformMode.PC;
     public bool Enabled = true;
     public bool TouchEnabled = true;
     public bool MouseEmulatesTouch = true;
@@ -136,6 +141,7 @@ public sealed class InputSystem
     public bool PointerPressed { get; private set; }
     public bool PointerReleased { get; private set; }
     public Vector2 MouseDelta { get; private set; }
+    public Vector2 LookDelta { get; private set; }
     bool _cursorLocked;
 
     public bool CursorLocked
@@ -170,6 +176,53 @@ public sealed class InputSystem
     {
         if (!_actions.TryGetValue(action, out var s)) _actions[action] = s = new ActionState();
         if (!s.Bindings.Contains(binding)) s.Bindings.Add(binding);
+    }
+
+    public void EnsureMovement(string axisX, string axisY, string jump)
+    {
+        if (!_axes.ContainsKey(axisX))
+        {
+            BindAll("motor_left", "key:A", "key:Left");
+            BindAll("motor_right", "key:D", "key:Right");
+            DefineAxis(axisX, "motor_left", "motor_right", "padaxis:LeftX+");
+        }
+        if (!_axes.ContainsKey(axisY))
+        {
+            BindAll("motor_back", "key:S", "key:Down");
+            BindAll("motor_forward", "key:W", "key:Up");
+            DefineAxis(axisY, "motor_back", "motor_forward", "padaxis:LeftY-");
+        }
+        if (!_actions.ContainsKey(jump)) BindAll(jump, "key:Space", "pad:RightFaceDown");
+    }
+
+    void BindAll(string action, params string[] bindings)
+    {
+        foreach (var b in bindings) Bind(action, b);
+    }
+
+    public void Simulate(string name, float value, float seconds)
+    {
+        if (!_actions.ContainsKey(name) && !_axes.ContainsKey(name))
+            throw new KeyNotFoundException($"No existe la accion o eje '{name}' (acciones: {string.Join(", ", _actions.Keys)}; ejes: {string.Join(", ", _axes.Keys)})");
+        _simulated[name] = (value, Raylib.GetTime() + seconds);
+    }
+
+    float Simulated(string name)
+    {
+        if (_simulated.Count == 0 || !_simulated.TryGetValue(name, out var s)) return 0;
+        if (Raylib.GetTime() < s.Until) return s.Value;
+        _simulated.Remove(name);
+        return 0;
+    }
+
+    void ReadLook()
+    {
+        LookDelta = Vector2.Zero;
+        if (!Enabled) return;
+        if (_cursorLocked || (PointerInside && Raylib.IsMouseButtonDown(MouseButton.Right))) LookDelta = MouseDelta * 0.2f;
+        if (!Raylib.IsGamepadAvailable(0)) return;
+        var stick = new Vector2(Raylib.GetGamepadAxisMovement(0, GamepadAxis.RightX), Raylib.GetGamepadAxisMovement(0, GamepadAxis.RightY));
+        if (stick.Length() > Deadzone) LookDelta += stick * 160f * MathF.Min(Raylib.GetFrameTime(), 0.1f);
     }
 
     public void Unbind(string action) => _actions.Remove(action);
@@ -273,18 +326,20 @@ public sealed class InputSystem
         MouseDelta = Enabled ? Raylib.GetMouseDelta() : Vector2.Zero;
         UpdateTouchControls();
 
-        foreach (var s in _actions.Values)
+        ReadLook();
+
+        foreach (var (name, s) in _actions)
         {
-            float v = s.Touch;
+            float v = MathF.Max(s.Touch, Simulated(name));
             if (Enabled)
                 for (int i = 0; i < s.Bindings.Count; i++) v = MathF.Max(v, ReadButton(s.Bindings[i]));
             s.Value = v;
             s.Down = v > 0.5f;
         }
 
-        foreach (var a in _axes.Values)
+        foreach (var (name, a) in _axes)
         {
-            float v = a.Touch + GetValue(a.Positive) - GetValue(a.Negative);
+            float v = a.Touch + Simulated(name) + GetValue(a.Positive) - GetValue(a.Negative);
             if (Enabled)
                 for (int i = 0; i < a.Analog.Count; i++) v += ReadAxis(a.Analog[i]);
             a.Value = Math.Clamp(v, -1f, 1f);
@@ -314,7 +369,7 @@ public sealed class InputSystem
     void ReadPointers(Rectangle viewport, Vector2 targetSize)
     {
         _ptrCount = 0;
-        if (!TouchEnabled) return;
+        if (!TouchEnabled || Platform == PlatformMode.PC) return;
         float sx = viewport.Width > 0 ? targetSize.X / viewport.Width : 1;
         float sy = viewport.Height > 0 ? targetSize.Y / viewport.Height : 1;
         int n = Math.Min(Raylib.GetTouchPointCount(), MaxPointers);
@@ -417,6 +472,7 @@ public sealed class InputSystem
 
     public void DrawTouchControls()
     {
+        if (Platform == PlatformMode.PC) return;
         for (int i = 0; i < _touch.Count; i++)
         {
             var c = _touch[i];

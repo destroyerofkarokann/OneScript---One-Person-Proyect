@@ -73,7 +73,7 @@ public class ParkourController : ScriptBehaviour
                 _mouseMode = true;
                 Print("MOUSE MODE ACTIVADO");
             }
-            _yaw += md.X * MouseSensitivity;
+            _yaw -= md.X * MouseSensitivity;
         }
 
         if (_rb != null)
@@ -88,7 +88,7 @@ public class ParkourController : ScriptBehaviour
             {
                 // Movimiento relativo a la direccion del jugador
                 Vector3 forward = new Vector3(MathF.Sin(_yaw), 0, MathF.Cos(_yaw));
-                Vector3 right = new Vector3(MathF.Cos(_yaw), 0, -MathF.Sin(_yaw));
+                Vector3 right = Vector3.Cross(forward, Vector3.UnitY);
                 dir = forward * mz + right * mx;
             }
             else

@@ -19,11 +19,76 @@ public sealed class MeshRenderer : Component
     public float WaveFrequency = 0.8f;
     public float WaveSpeed = 1.2f;
     public float ScrollSpeed = 0.05f;
+    public Color? DeepColor;
+    public Color FoamColor = new(240, 250, 255, 255);
+    public float Foam = 0.9f;
+    public float FoamWidth = 0.6f;
+    public float DepthFade = 2.5f;
+    public Color RimColor = Color.White;
+    public float RimIntensity = 0.25f;
+    public float RimPower = 3.5f;
+    public Color? ShadowTint;
+    public bool CastShadows = true;
+    public bool ReceiveShadows = true;
+    public string Texture = "";
+    public string NormalMap = "";
+    public float NormalStrength = 1f;
+    public Vector2 Tiling = Vector2.One;
     public ModelAsset? Asset { get; private set; }
+    internal IMeshDeformer? Deformer;
+    public TextureAsset? TextureAsset { get; private set; }
+    public TextureAsset? NormalAsset { get; private set; }
 
     public bool IsTransparent => Color.A < 255 || Shading == Shading.Water;
 
     public Vector4 WaveParams => new(WaveAmplitude, WaveFrequency, WaveSpeed, ScrollSpeed);
+
+    public Surface Surface => new(
+        new Vector4(EnvironmentSystem.Rgb(RimColor), RimIntensity), RimPower,
+        ShadowTint is { } s ? new Vector4(EnvironmentSystem.Rgb(s), 1f) : Vector4.Zero,
+        ReceiveShadows ? 1f : 0f, Tiling, NormalAsset != null ? NormalStrength : 0f);
+
+    public WaterLook WaterLook
+    {
+        get
+        {
+            var deep = DeepColor is { } c ? EnvironmentSystem.Rgb(c) : EnvironmentSystem.Rgb(Color) * 0.42f;
+            return new WaterLook(WaveParams, new Vector4(deep, DepthFade), new Vector4(EnvironmentSystem.Rgb(FoamColor), Foam), FoamWidth);
+        }
+    }
+
+    public void SetTexture(string path)
+    {
+        if (Entity != null)
+        {
+            var next = path.Length > 0 ? Entity.Scene.Assets.AcquireTexture(path) : null;
+            Entity.Scene.Assets.Release(TextureAsset);
+            TextureAsset = next;
+        }
+        Texture = path;
+    }
+
+    public void SetNormalMap(string path)
+    {
+        if (Entity != null)
+        {
+            var next = path.Length > 0 ? Entity.Scene.Assets.AcquireTexture(path) : null;
+            Entity.Scene.Assets.Release(NormalAsset);
+            NormalAsset = next;
+        }
+        NormalMap = path;
+    }
+
+    TextureAsset? TryTexture(string path)
+    {
+        if (path.Length == 0) return null;
+        try { return Entity.Scene.Assets.AcquireTexture(path); }
+        catch (Exception ex)
+        {
+            Log.Warn($"{Entity.Name}: textura {path} no cargada ({ex.Message})");
+            return null;
+        }
+    }
 
     public static string Normalize(string source)
     {
@@ -50,12 +115,20 @@ public sealed class MeshRenderer : Component
         Source = source;
     }
 
-    protected internal override void OnAttach() => Asset = Entity.Scene.Assets.AcquireModel(Source);
+    protected internal override void OnAttach()
+    {
+        Asset = Entity.Scene.Assets.AcquireModel(Source);
+        TextureAsset = TryTexture(Texture);
+        NormalAsset = TryTexture(NormalMap);
+    }
 
     protected internal override void OnDetach()
     {
         Entity.Scene.Assets.Release(Asset);
+        Entity.Scene.Assets.Release(TextureAsset);
+        Entity.Scene.Assets.Release(NormalAsset);
         Asset = null;
+        TextureAsset = NormalAsset = null;
     }
 
     public override void Write(Utf8JsonWriter w)
@@ -66,6 +139,19 @@ public sealed class MeshRenderer : Component
         w.WriteString("shading", Shading.ToString().ToLowerInvariant());
         w.WriteNumber("outline", Outline);
         w.WriteColor("outlineColor", OutlineColor);
+        w.WriteColor("rimColor", RimColor);
+        w.WriteNumber("rimIntensity", RimIntensity);
+        w.WriteNumber("rimPower", RimPower);
+        if (ShadowTint is { } tint) w.WriteColor("shadowTint", tint);
+        w.WriteBoolean("castShadows", CastShadows);
+        w.WriteBoolean("receiveShadows", ReceiveShadows);
+        if (Texture.Length > 0) w.WriteString("texture", Texture);
+        if (NormalMap.Length > 0)
+        {
+            w.WriteString("normalMap", NormalMap);
+            w.WriteNumber("normalStrength", NormalStrength);
+        }
+        if (Tiling != Vector2.One) w.WriteVec2("tiling", Tiling);
         if (Shading == Shading.Water)
         {
             w.WriteStartObject("water");
@@ -73,6 +159,11 @@ public sealed class MeshRenderer : Component
             w.WriteNumber("frequency", WaveFrequency);
             w.WriteNumber("speed", WaveSpeed);
             w.WriteNumber("scroll", ScrollSpeed);
+            if (DeepColor is { } deep) w.WriteColor("deepColor", deep);
+            w.WriteColor("foamColor", FoamColor);
+            w.WriteNumber("foam", Foam);
+            w.WriteNumber("foamWidth", FoamWidth);
+            w.WriteNumber("depthFade", DepthFade);
             w.WriteEndObject();
         }
     }
@@ -99,6 +190,16 @@ public sealed class MeshRenderer : Component
                 _ => Math.Clamp(d.Num("outline"), 0f, 1f)
             };
         OutlineColor = d.Col("outlineColor", OutlineColor);
+        RimColor = d.Col("rimColor", RimColor);
+        RimIntensity = Math.Clamp(d.Num("rimIntensity", RimIntensity), 0f, 5f);
+        RimPower = Math.Clamp(d.Num("rimPower", RimPower), 0.1f, 32f);
+        ShadowTint = ReadTint(d, ShadowTint);
+        CastShadows = d.Flag("castShadows", CastShadows);
+        ReceiveShadows = d.Flag("receiveShadows", ReceiveShadows);
+        if (d.Has("texture")) SetTexture(d.Str("texture"));
+        if (d.Has("normalMap")) SetNormalMap(d.Str("normalMap"));
+        NormalStrength = Math.Clamp(d.Num("normalStrength", NormalStrength), 0f, 10f);
+        if (d.Has("tiling", out var tiling)) Tiling = tiling.ValueKind == JsonValueKind.Number ? new Vector2(tiling.GetSingle()) : d.Vec2("tiling", Tiling);
         if (d.Has("water", out var w))
         {
             Shading = Shading.Water;
@@ -106,6 +207,14 @@ public sealed class MeshRenderer : Component
             WaveFrequency = w.Num("frequency", WaveFrequency);
             WaveSpeed = w.Num("speed", WaveSpeed);
             ScrollSpeed = w.Num("scroll", ScrollSpeed);
+            if (w.Has("deepColor")) DeepColor = w.Col("deepColor", Color);
+            FoamColor = w.Col("foamColor", FoamColor);
+            Foam = Math.Clamp(w.Num("foam", Foam), 0f, 1f);
+            FoamWidth = Math.Clamp(w.Num("foamWidth", FoamWidth), 0f, 50f);
+            DepthFade = Math.Clamp(w.Num("depthFade", DepthFade), 0.01f, 500f);
         }
     }
+
+    public static Color? ReadTint(JsonElement d, Color? current) =>
+        d.Has("shadowTint", out var v) ? v.ValueKind == JsonValueKind.String && v.GetString() is "" ? null : d.Col("shadowTint", Color.White) : current;
 }

@@ -5,6 +5,7 @@ using OneScript.Core;
 using OneScript.Editor;
 using OneScript.Graphics;
 using OneScript.Meshes;
+using OneScript.Modeling;
 using OneScript.Particles;
 using OneScript.Scripting;
 using OneScript.UI;
@@ -13,12 +14,11 @@ using Raylib_cs;
 
 namespace OneScript.Api;
 
-public sealed class ApiRouter
+public sealed partial class ApiRouter
 {
     readonly Engine _engine;
     readonly EditorUI? _editor;
     readonly ScriptHost? _scripts;
-    readonly List<(ApiRequest Request, string Path, bool Clean)> _captures = new();
 
     public ApiRouter(Engine engine, EditorUI? editor, ScriptHost? scripts = null)
     {
@@ -31,18 +31,38 @@ public sealed class ApiRouter
 
     public void Handle(ApiRequest r)
     {
+        if (r.Method == "GET" && CommandCatalog.Find("GET", r.Path, default) is { } spec) CommandCatalog.CheckQuery(spec, r.Query);
         switch (r.Path)
         {
+            case "/commands": Require(r, "GET"); r.Ok(Commands(r)); return;
+            case "/scene/state": Require(r, "GET"); r.Ok(SceneState(r)); return;
+            case "/viewport/capture": Require(r, "POST"); if (!Checked(r)) QueueViewport(r); return;
+            case "/scene/raycast": Require(r, "POST"); if (!Checked(r)) r.Ok(Raycast(r.Body)); return;
+            case "/scene/save": Require(r, "POST"); if (!Checked(r)) r.Ok(Save(r.Body)); return;
+            case "/scene/load": Require(r, "POST"); if (!Checked(r)) r.Ok(LoadSceneFile(r.Body)); return;
+            case "/prefab/instantiate": Require(r, "POST"); if (!Checked(r)) r.Ok(InstantiatePrefab(r.Body)); return;
+            case "/camera/set": Require(r, "POST"); if (!Checked(r)) r.Ok(CameraSet(r.Body)); return;
+            case "/camera/orbit": Require(r, "POST"); if (!Checked(r)) r.Ok(CameraOrbit(r.Body)); return;
+            case "/sky/set": Require(r, "POST"); if (!Checked(r)) r.Ok(SkySet(r.Body)); return;
+            case "/particle/spawn": Require(r, "POST"); if (!Checked(r)) r.Ok(ParticleSpawn(r.Body)); return;
+            case "/texture/generate": Require(r, "POST"); if (!Checked(r)) r.Ok(TextureGenerate(r.Body)); return;
+            case "/audio/synth": Require(r, "POST"); if (!Checked(r)) r.Ok(SynthAudio(r.Body)); return;
+            case "/forma/build": Require(r, "POST"); if (!Checked(r)) r.Ok(FormaBuild(r.Body)); return;
+            case "/forma/preview": Require(r, "POST"); if (!Checked(r)) r.Ok(FormaPreview(r.Body)); return;
+            case "/rig/create": Require(r, "POST"); if (!Checked(r)) r.Ok(RigCreate(r.Body)); return;
+            case "/rig/play": Require(r, "POST"); if (!Checked(r)) r.Ok(RigPlay(r.Body)); return;
+            case "/rig/attach": Require(r, "POST"); if (!Checked(r)) r.Ok(RigAttach(r.Body)); return;
+            case "/rig/export": Require(r, "POST"); if (!Checked(r)) r.Ok(RigExport(r.Body)); return;
             case "/" or "/help": Require(r, "GET"); r.Ok(Help()); return;
             case "/status": Require(r, "GET"); r.Ok(Status(r)); return;
             case "/logs": Require(r, "GET"); r.Ok(Logs(r)); return;
             case "/screenshot": Require(r, "GET"); QueueCapture(r); return;
-            case "/scene": Require(r, "POST"); r.Ok(Batch(r.Body, SceneAction)); return;
-            case "/ui": Require(r, "POST"); r.Ok(Batch(r.Body, UiAction)); return;
-            case "/mesh": Require(r, "POST"); r.Ok(Batch(r.Body, MeshAction)); return;
-            case "/anim": Require(r, "POST"); r.Ok(Batch(r.Body, AnimAction)); return;
-            case "/script": Require(r, "POST"); r.Ok(Batch(r.Body, ScriptAction)); return;
-            default: throw new ApiException(404, $"Ruta desconocida: {r.Method} {r.Path}. Consulta GET /help");
+            case "/scene": Require(r, "POST"); r.Ok(Batch(r, SceneAction)); return;
+            case "/ui": Require(r, "POST"); r.Ok(Batch(r, UiAction)); return;
+            case "/mesh": Require(r, "POST"); r.Ok(Batch(r, MeshAction)); return;
+            case "/anim": Require(r, "POST"); r.Ok(Batch(r, AnimAction)); return;
+            case "/script": Require(r, "POST"); r.Ok(Batch(r, ScriptAction)); return;
+            default: throw new ApiException(404, $"Ruta desconocida: {r.Method} {r.Path}. Consulta GET /commands");
         }
     }
 
@@ -51,18 +71,39 @@ public sealed class ApiRouter
         if (r.Method != method) throw new ApiException(405, $"{r.Path} solo acepta {method}");
     }
 
-    static object Batch(JsonElement body, Func<JsonElement, object?> action)
+    static bool Checked(ApiRequest r)
     {
-        if (body.ValueKind != JsonValueKind.Object) throw new ArgumentException("El cuerpo debe ser un objeto JSON");
-        if (!body.Has("batch", out var list)) return action(body) ?? new { done = true };
+        var spec = CommandCatalog.Check(r.Path, r.Body);
+        if (!r.QFlag("validate")) return false;
+        r.Ok(new { valid = true, command = spec.Name });
+        return true;
+    }
+
+    static object Batch(ApiRequest r, Func<JsonElement, object?> action)
+    {
+        var body = r.Body;
+        bool validateOnly = r.QFlag("validate");
+        if (!body.Has("batch", out var list))
+        {
+            var spec = CommandCatalog.Check(r.Path, body);
+            return validateOnly ? new { valid = true, command = spec.Name } : action(body) ?? new { done = true };
+        }
         if (list.ValueKind != JsonValueKind.Array) throw JsonUtil.Bad("batch", "una lista de acciones");
-        var results = new List<object?>();
-        int i = 0;
+
+        var specs = new List<CommandSpec>();
         foreach (var item in list.EnumerateArray())
         {
+            try { specs.Add(CommandCatalog.Check(r.Path, item)); }
+            catch (ApiError ex) { throw ex.With($"batch[{specs.Count}]: ", null, new { batchIndex = specs.Count, executed = 0 }); }
+        }
+        if (validateOnly) return new { valid = true, commands = specs.Select(s => s.Name).ToArray() };
+
+        var results = new List<object?>();
+        foreach (var item in list.EnumerateArray())
+        {
+            int i = results.Count;
             try { results.Add(action(item)); }
-            catch (Exception ex) { throw new ArgumentException($"batch[{i}] ({item.Str("action", "?")}): {ex.Message}", ex); }
-            i++;
+            catch (Exception ex) { throw ApiError.From(ex).With($"batch[{i}] ({specs[i].Name}): ", specs[i], new { batchIndex = i, executed = i }); }
         }
         return new { count = results.Count, results };
     }
@@ -70,13 +111,32 @@ public sealed class ApiRouter
     object Help() => new
     {
         engine = "OneScript Engine",
-        phase = 3,
+        phase = 5,
         endpoints = new Dictionary<string, string>
         {
+            ["GET /commands"] = "Catalogo completo con parametros, rangos y ejemplos (?name=, ?endpoint=)",
+            ["GET /scene/state"] = "Entidades con componentes y material, camara, playState, FPS y ultimos errores (?details=true, ?entity=, ?errors=10)",
+            ["POST /viewport/capture"] = "{name, includeBase64, width, height, showGizmos} -> filePath + imageBase64",
+            ["POST /scene/raycast"] = "{origin, direction, maxDistance, ignore} -> hit, entityName, point, normal, distance",
+            ["POST /scene/save"] = "{path, name}",
+            ["POST /scene/load"] = "{path}",
+            ["POST /prefab/instantiate"] = "{path, name, position, rotation, scale, parent}",
+            ["POST /camera/set"] = "{position, lookAt, fov, mode: orbital|free|follow|cutscene, targetEntity, distance, offset, smoothSpeed, scope, release}",
+            ["POST /camera/orbit"] = "{target, yaw, pitch, distance, fov, scope}",
+            ["POST /sky/set"] = "{preset: day|sunset|night, zenith, horizon, ground, sunDirection, sunColor, sunSize, glow, stars, shadows, post}",
+            ["POST /particle/spawn"] = "{preset, position | entity, direction, scale, count, duration, rate, lifetime, speed, gravity, colors, sizes, additive}",
+            ["POST /texture/generate"] = "{preset, name, size, seed, scale, colorA, colorB, normalMap, save, entity, tiling}",
+            ["POST /audio/synth"] = "{preset | wave, frequency, frequencySlide, attack, decay, sustain, hold, release, lowPass, name, save, play}",
+            ["POST /forma/build"] = "{forma: 'box(2,1,1) | bevel(0.05) | cut(cylinder(0.3,3))', name, save, spawn, preview, wireframe, includeBase64} modelado parametrico -> Models/<name>.glb",
+            ["POST /forma/preview"] = "{forma, wireframe, includeBase64} -> 4 vistas con cotas, sin tocar la escena",
+            ["POST /rig/create"] = "{entity, preset: anime|chibi|heroic, height, colors, position, controller} personaje de 18 huesos con AnimatorRig18",
+            ["POST /rig/play"] = "{entity, clip: auto|idle|walk|run|jump|attack|<guardado>|{tracks}, fade, loop, speed}",
+            ["POST /rig/attach"] = "{entity, bone: 'Hand_R', item | model, position, rotation, scale}",
+            ["POST /rig/export"] = "{entity | preset, name} -> .glb con skinning y 5 animaciones",
             ["GET /status"] = "FPS, frametime, RAM, modo, draw calls, sistemas y entidades (?entities=false para omitirlas)",
             ["GET /logs"] = "Ultimos logs (?since=id&level=info|warn|error&limit=50)",
             ["GET /screenshot"] = "Captura a Project/Captures/<name>.png (?clean=true sin paneles ni gizmos, ?name=shot)",
-            ["POST /scene"] = "action: spawn | update | delete | clear | get | list | load | save | save_prefab | environment | camera | input_map | emit | play | stop | select | editor_camera | view | terrain | instancing | physics | raycast | nav | particles | audio. Atajos de componente en spawn/update: rigidbody, collider, navAgent, emitter, audio, terrain, scatter, rig, animator, camera. Acepta {batch:[...]}",
+            ["POST /scene"] = "action: spawn | update | delete | clear | get | list | load | save | save_prefab | environment | camera | input_map | emit | play | stop | pause | resume | step | select | editor_camera | view | terrain | instancing | physics | raycast | input | nav | particles | audio. Atajos de componente en spawn/update: motor, rigidbody, collider, navAgent, emitter, audio, terrain, scatter, rig, animator, camera. Acepta {batch:[...]}",
             ["POST /ui"] = "action: create | update | delete | clear | list | save | load. type: panel | text | bar | image | button (canvas; emite 'ui:<id>' y 'ui:click') o joystick | button con 'input' (control tactil)",
             ["POST /mesh"] = "Receta JSON {name, parts:[{type, position, rotation, scale, color, bevel, ...}], shading, outline, preview, spawn} -> Models/<name>.glb + Previews/<name>.png",
             ["POST /anim"] = "action: rig | play | stop | save | attach | list | get. Clips .anim.json con tracks (keyframes) o steps (poses) y events",
@@ -86,6 +146,8 @@ public sealed class ApiRouter
         meshParts = ProceduralBuilder.PartTypes,
         shadings = Enum.GetNames<Shading>().Select(s => s.ToLowerInvariant()).ToArray(),
         rigBones = RigLayout.Bones,
+        rig18Bones = Rig18.Bones,
+        formaOperations = FormaParser.Operations.Select(o => $"{o.Name}({o.Signature}): {o.Help}").ToArray(),
         rigSockets = RigLayout.Sockets.Select(s => s.Name).ToArray(),
         particlePresets = _engine.Particles.Presets.Select(p => p.Name).ToArray(),
         components = ComponentFactory.Types.ToArray()
@@ -104,9 +166,12 @@ public sealed class ApiRouter
             gcCollections = new[] { GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2) },
             mode = _editor?.Mode.ToString() ?? "Runtime",
             simulating = _engine.Simulating,
+            playState = _engine.PlayState,
             drawCalls = renderer.DrawCalls,
             visible = renderer.Visible,
             culled = renderer.Culled,
+            shadowCasters = renderer.ShadowsActive ? renderer.ShadowCasters : 0,
+            postProcess = _engine.Environment.Post.Enabled && renderer.Offscreen,
             viewport = new[] { _engine.ViewWidth, _engine.ViewHeight },
             scene = Scene.Name,
             scenePath = _editor?.ScenePath,
@@ -167,80 +232,14 @@ public sealed class ApiRouter
         long since = long.TryParse(r.Q("since"), out long s) ? s : 0;
         int limit = int.TryParse(r.Q("limit"), out int l) ? Math.Clamp(l, 1, 500) : 50;
         LogLevel? level = r.Q("level") is { Length: > 0 } lv
-            ? Enum.TryParse<LogLevel>(lv, true, out var parsed) ? parsed : throw new ArgumentException("level debe ser info, warn o error")
+            ? Enum.TryParse<LogLevel>(lv, true, out var parsed) ? parsed : throw new ArgumentException("level debe ser info, warn, error o mcp")
             : null;
-        var entries = Log.Since(since, level, limit);
+        var entries = Log.Since(since, level, limit, false);
         return new
         {
             last = Log.LastId,
             logs = entries.Select(e => new { id = e.Id, time = e.Time.ToString("HH:mm:ss.fff"), level = e.Level.ToString().ToLowerInvariant(), message = e.Message }).ToArray()
         };
-    }
-
-    void QueueCapture(ApiRequest r)
-    {
-        string name = ProjectPaths.SafeName(r.Q("name") is { Length: > 0 } n ? n : "shot");
-        if (name.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
-        string path = Path.Combine(_engine.Paths.Captures, name + ".png");
-        bool clean = r.QFlag("clean");
-        if (clean && _editor != null) _editor.HideOverlayOnce = true;
-        _captures.Add((r, path, clean));
-    }
-
-    public void FlushCaptures()
-    {
-        if (_captures.Count == 0) return;
-        Image? screen = null, view = null;
-        try
-        {
-            foreach (var (req, path, clean) in _captures)
-            {
-                try
-                {
-                    Image img;
-                    bool useView = (clean || Raylib.IsWindowMinimized()) && _engine.ViewportTarget is not null;
-                    if (!useView && Raylib.IsWindowMinimized()) throw new InvalidOperationException("La ventana esta minimizada: no se puede capturar la pantalla");
-                    if (useView && _engine.ViewportTarget is { } rt)
-                    {
-                        if (view == null)
-                        {
-                            var v = Raylib.LoadImageFromTexture(rt.Texture);
-                            Raylib.ImageFlipVertical(ref v);
-                            view = v;
-                        }
-                        img = view.Value;
-                    }
-                    else
-                    {
-                        if (screen == null)
-                        {
-                            Rlgl.DrawRenderBatchActive();
-                            screen = Raylib.LoadImageFromScreen();
-                        }
-                        img = screen.Value;
-                    }
-                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                    if (!Raylib.ExportImage(img, path)) throw new IOException($"No se pudo guardar {path}");
-                    req.Ok(new { path, relative = _engine.Paths.Relative(path), width = img.Width, height = img.Height, clean = useView || clean });
-                }
-                catch (Exception ex)
-                {
-                    req.Fail(ex);
-                }
-            }
-        }
-        finally
-        {
-            _captures.Clear();
-            if (screen is { } s) Raylib.UnloadImage(s);
-            if (view is { } v2) Raylib.UnloadImage(v2);
-        }
-    }
-
-    public void FailCaptures()
-    {
-        foreach (var c in _captures) c.Request.Fail(new ApiException(503, "Motor cerrandose"));
-        _captures.Clear();
     }
 
     object? SceneAction(JsonElement j)
@@ -277,13 +276,7 @@ public sealed class ApiRouter
             }
             case "list": return Scene.Entities.Select(Info).ToArray();
             case "load": return Load(j);
-            case "save":
-            {
-                string rel = j.Str("path", _editor?.ScenePath ?? $"Scenes/{Scene.Name}.scene.json");
-                if (j.Has("name")) Scene.Name = j.Str("name");
-                string full = _editor != null ? _editor.SaveScene(rel) : SaveRuntime(rel);
-                return new { path = full, relative = _engine.Paths.Relative(full), entities = Scene.Count };
-            }
+            case "save": return Save(j);
             case "save_prefab":
             {
                 var e = Target(j);
@@ -328,6 +321,16 @@ public sealed class ApiRouter
                 if (_editor != null) _editor.Stop();
                 else _engine.SetSimulating(false);
                 return new { mode = _editor?.Mode.ToString() ?? "Runtime", simulating = _engine.Simulating };
+            case "pause":
+            case "resume":
+                _engine.SetPaused(action == "pause");
+                return new { playState = _engine.PlayState };
+            case "step":
+            {
+                int frames = j.Int("frames", 1);
+                _engine.StepFrames(frames);
+                return new { playState = _engine.PlayState, frames };
+            }
             case "select":
             {
                 if (_editor == null) throw new InvalidOperationException("No hay editor en modo runtime");
@@ -335,10 +338,25 @@ public sealed class ApiRouter
                 _editor.Select(e);
                 return new { selected = e?.Name };
             }
+            case "undo":
+            case "redo":
+            {
+                if (_editor == null) throw new InvalidOperationException("No hay editor en modo runtime");
+                if (_editor.Mode == EditorMode.Play) throw new InvalidOperationException($"{action} requiere Edit");
+                string? done = action == "undo" ? _editor.Undo() : _editor.Redo();
+                var history = _editor.Edits.History;
+                return new { applied = done, undo = history.UndoCount, redo = history.RedoCount, dirty = history.Dirty };
+            }
+            case "open_code":
+            {
+                if (_editor == null) throw new InvalidOperationException("No hay editor en modo runtime");
+                var doc = _editor.Code.Open(j.Str("path"), j.Int("line"));
+                return new { path = doc.Rel, lines = doc.Buffer.Lines.Count, dirty = doc.Buffer.Dirty };
+            }
             case "view":
             {
                 if (_editor == null) throw new InvalidOperationException("No hay editor en modo runtime");
-                _editor.Preset = j.Str("preset").ToLowerInvariant() switch
+                if (j.Has("preset")) _editor.Preset = j.Str("preset").ToLowerInvariant() switch
                 {
                     "pc" => ViewPreset.PC,
                     "16:9" or "mobile16x9" => ViewPreset.Mobile16x9,
@@ -346,7 +364,30 @@ public sealed class ApiRouter
                     _ => throw JsonUtil.Bad("preset", "pc, 16:9 o 20:9")
                 };
                 if (j.Has("gizmos")) DebugDraw.Enabled = j.Flag("gizmos");
-                return new { preset = _editor.Preset.ToString(), gizmos = DebugDraw.Enabled };
+                if (j.Has("platform")) _engine.Input.Platform = Enum.Parse<PlatformMode>(j.Str("platform"), true);
+                if (j.Has("tool")) _editor.Gizmo.Mode = Enum.Parse<GizmoMode>(j.Str("tool"), true);
+                if (j.Has("space")) _editor.Gizmo.Local = j.Str("space").Equals("local", StringComparison.OrdinalIgnoreCase);
+                return new
+                {
+                    preset = _editor.Preset.ToString(),
+                    gizmos = DebugDraw.Enabled,
+                    platform = _engine.Input.Platform.ToString(),
+                    tool = _editor.Gizmo.Mode.ToString().ToLowerInvariant(),
+                    space = _editor.Gizmo.Local ? "local" : "global"
+                };
+            }
+            case "input":
+            {
+                if (!_engine.Simulating) throw new InvalidOperationException("input requiere Play");
+                float seconds = j.Num("seconds", 0.2f);
+                j.Has("values", out var values);
+                var sent = new List<string>();
+                foreach (var p in values.EnumerateObject())
+                {
+                    _engine.Input.Simulate(p.Name, values.Num(p.Name), seconds);
+                    sent.Add(p.Name);
+                }
+                return new { simulated = sent, seconds };
             }
             case "gizmos":
                 DebugDraw.Enabled = j.Flag("enabled", !DebugDraw.Enabled);
@@ -362,14 +403,7 @@ public sealed class ApiRouter
                 ph.Enabled = j.Flag("enabled", ph.Enabled);
                 return new { enabled = ph.Enabled, gravity = JsonUtil.Arr(ph.Gravity), bodies = ph.BodyCount, contacts = ph.ContactCount, triggers = ph.TriggerCount };
             }
-            case "raycast":
-            {
-                var origin = j.Vec3("origin", Vector3.Zero);
-                var dir = j.Vec3("direction", -Vector3.UnitY);
-                Entity? ignore = j.Has("ignore") ? Scene.Find(j.Str("ignore")) : null;
-                bool hit = _engine.Physics.Raycast(origin, dir, j.Num("maxDistance", 1000f), out var h, ignore, j.Flag("triggers"));
-                return new { hit, entity = hit ? h.Entity?.Name ?? "terrain" : null, distance = hit ? h.Distance : 0, point = hit ? JsonUtil.Arr(h.Point) : null };
-            }
+            case "raycast": return Raycast(j);
             case "nav":
                 return NavAction(j);
             case "particles":
@@ -381,6 +415,50 @@ public sealed class ApiRouter
             default:
                 throw new ArgumentException($"Accion desconocida en /scene: '{action}'");
         }
+    }
+
+    object Raycast(JsonElement j)
+    {
+        Scene.UpdateTransforms();
+        var dir = j.Vec3("direction", -Vector3.UnitY);
+        if (dir.LengthSquared() < 1e-10f) throw new ArgumentException("'direction' no puede ser cero");
+        Entity? ignore = j.Has("ignore") ? Scene.Require(j.Str("ignore")) : null;
+        bool hit = _engine.Physics.Raycast(j.Vec3("origin", Vector3.Zero), dir, j.Num("maxDistance", 1000f), out var h, ignore, j.Flag("triggers"));
+        string? name = hit ? h.Entity?.Name ?? "terrain" : null;
+        return new
+        {
+            hit,
+            entityName = name,
+            entity = name,
+            point = hit ? JsonUtil.Arr(h.Point) : null,
+            normal = hit ? JsonUtil.Arr(h.Normal) : null,
+            distance = hit ? h.Distance : 0
+        };
+    }
+
+    object Save(JsonElement j)
+    {
+        string rel = j.Str("path", _editor?.ScenePath ?? $"Scenes/{Scene.Name}.scene.json");
+        if (j.Has("name")) Scene.Name = j.Str("name");
+        string full = _editor != null ? _editor.SaveScene(rel) : SaveRuntime(rel);
+        return new { path = full, relative = _engine.Paths.Relative(full), entities = Scene.Count };
+    }
+
+    object LoadSceneFile(JsonElement j)
+    {
+        if (!j.Str("path").EndsWith(".scene.json", StringComparison.OrdinalIgnoreCase)) throw JsonUtil.Bad("path", "un archivo .scene.json (usa prefab_instantiate para prefabs)");
+        return Load(j);
+    }
+
+    object InstantiatePrefab(JsonElement j)
+    {
+        Entity? parent = j.Has("parent") ? Scene.Require(j.Str("parent")) : null;
+        var root = Scene.InstantiateFile(_engine.Paths.Resolve(j.Str("path"), ".prefab.json"), parent,
+            j.Has("position") ? j.Vec3("position", Vector3.Zero) : null, j.Has("name") ? j.Str("name") : null);
+        if (j.Has("rotation")) root.Rotation = j.Rot("rotation", root.Rotation);
+        if (j.Has("scale")) root.Scale = j.Scale3("scale", root.Scale);
+        Scene.UpdateTransforms();
+        return new { entity = Info(root), entities = Scene.Entities.Count(e => IsWithin(e, root)) };
     }
 
     object Spawn(JsonElement j)
@@ -514,42 +592,13 @@ public sealed class ApiRouter
         if (j.Flag("preview", true))
         {
             png = Path.Combine(_engine.Paths.Previews, name + ".png");
-            QuadViewRenderer.Render(data, _engine.Shaders, png, shading, outline, outlineColor);
+            QuadViewRenderer.Render(data, _engine.Shaders, png, shading, outline, outlineColor, j.Flag("wireframe"));
         }
 
         object? entity = null;
         if (j.Flag("spawn"))
         {
-            string entityName = j.Str("entity", name);
-            var e = Scene.Find(entityName);
-            if (e == null)
-            {
-                e = Scene.Create(entityName);
-                try
-                {
-                    e.AddComponent(new MeshRenderer { Source = glbRel, Shading = shading, Outline = outline, OutlineColor = outlineColor });
-                }
-                catch
-                {
-                    Scene.Destroy(e);
-                    throw;
-                }
-            }
-            else if (e.GetComponent<MeshRenderer>() is { } existing)
-            {
-                existing.SetSource(glbRel);
-                existing.Shading = shading;
-                existing.Outline = outline;
-                existing.OutlineColor = outlineColor;
-            }
-            else
-            {
-                e.AddComponent(new MeshRenderer { Source = glbRel, Shading = shading, Outline = outline, OutlineColor = outlineColor });
-            }
-            e.Position = j.Vec3("position", e.Position);
-            e.Rotation = j.Rot("rotation", e.Rotation);
-            e.Scale = j.Scale3("scale", e.Scale);
-            entity = Info(e);
+            entity = SpawnModel(j, name, glbRel, shading, outline, outlineColor);
         }
 
         var b = data.Bounds;
@@ -585,6 +634,7 @@ public sealed class ApiRouter
     {
         string action = j.Str("action").ToLowerInvariant();
         var anims = _engine.Anims;
+        if (Rig18Anim(action, j) is { } handled) return handled;
         switch (action)
         {
             case "rig":
@@ -640,7 +690,7 @@ public sealed class ApiRouter
                 if (!j.Has("clip", out var clipJson)) throw new ArgumentException("Falta 'clip' con tracks o steps");
                 string full = anims.Save(name, clipJson);
                 var clip = anims.Get(name);
-                return new { path = full, relative = _engine.Paths.Relative(full), duration = clip.Duration, tracks = clip.Tracks.Count(t => t != null), events = clip.Events.Length };
+                return new { path = full, relative = _engine.Paths.Relative(full), duration = clip.Duration, tracks = Math.Max(clip.Tracks.Count(t => t != null), clip.Tracks18.Count(t => t != null)), events = clip.Events.Length };
             }
             case "attach":
             {
@@ -648,28 +698,7 @@ public sealed class ApiRouter
                 var rig = owner.GetComponent<UniversalRig>() ?? throw new InvalidOperationException($"'{owner.Name}' no tiene Rig");
                 string socket = j.Str("socket");
                 if (socket.Length == 0) throw new ArgumentException("Falta 'socket'");
-                Entity item;
-                if (j.Has("item")) item = Scene.Require(j.Str("item"));
-                else if (j.Has("model"))
-                {
-                    item = Scene.Create(j.Str("name", Path.GetFileNameWithoutExtension(j.Str("model"))));
-                    try
-                    {
-                        var r = new MeshRenderer { Source = MeshRenderer.Normalize(j.Str("model")) };
-                        r.ReadLook(j);
-                        r.Color = j.Col("color", r.Color);
-                        item.AddComponent(r);
-                    }
-                    catch
-                    {
-                        Scene.Destroy(item);
-                        throw;
-                    }
-                }
-                else throw new ArgumentException("Indica 'item' (entidad existente) o 'model' (ruta .glb o primitiva)");
-                rig.Attach(item, socket, j.Has("position") ? j.Vec3("position", Vector3.Zero) : null, j.Has("rotation") ? j.Rot("rotation", Quaternion.Identity) : null);
-                if (j.Has("scale")) item.Scale = j.Scale3("scale", item.Scale);
-                return new { attached = item.Name, socket, parent = item.Parent?.Name };
+                return AttachItem(j, socket, (item, position, rotation) => rig.Attach(item, socket, position, rotation));
             }
             case "list":
                 return new { files = anims.List(), inline = anims.InlineNames.ToArray(), bones = RigLayout.Bones, sockets = RigLayout.Sockets.Select(s => s.Name).ToArray() };
@@ -911,6 +940,17 @@ public sealed class ApiRouter
         dropped = r.Dropped
     };
 
+    static ApiError CompileError(ScriptCompileResult r, string prefix)
+    {
+        var errors = r.Diagnostics.Where(d => d.Severity == "error").ToArray();
+        string first = errors.Length > 0 ? $": {errors[0].File}({errors[0].Line},{errors[0].Column}) {errors[0].Code}: {errors[0].Message}" : "";
+        return new ApiError(422, ErrorCodes.RoslynCompileError, $"{prefix} con {errors.Length} error(es); sigue activa la version anterior{first}")
+        {
+            Diagnostics = errors.Select(d => new ApiDiagnostic(d.File, d.Line, d.Column, d.Code, d.Message, d.Severity)).ToArray(),
+            Details = CompileInfo(r)
+        };
+    }
+
     object? ScriptAction(JsonElement j)
     {
         var host = _scripts ?? throw new NotImplementedException("ScriptHost no esta activo en este modo");
@@ -924,10 +964,14 @@ public sealed class ApiRouter
                 if (name.Length == 0) throw new ArgumentException("Falta 'name' (nombre de la clase/archivo)");
                 if (action == "create" && File.Exists(host.PathFor(name))) throw new InvalidOperationException($"Ya existe Scripts/{Path.GetFileName(host.PathFor(name))} (usa action:write)");
                 var result = host.Write(name, j.Has("code") ? j.Str("code") : null);
+                if (!result.Ok) throw CompileError(result, $"Scripts/{Path.GetFileName(host.PathFor(name))} se guardo, pero la compilacion fallo");
                 return new { path = _engine.Paths.Relative(host.PathFor(name)), result = CompileInfo(result) };
             }
             case "compile":
-                return CompileInfo(host.Compile());
+            {
+                var result = host.Compile();
+                return result.Ok ? CompileInfo(result) : throw CompileError(result, "La compilacion fallo");
+            }
             case "list":
                 return new { types = host.Types.Keys.OrderBy(k => k).ToArray(), last = CompileInfo(host.Last) };
             case "get":

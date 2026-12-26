@@ -6,6 +6,7 @@ using OneScript.Scripting;
 string project = "Project";
 int port = 5050;
 bool runtime = false;
+bool mobile = false;
 string? scene = null;
 
 for (int i = 0; i < args.Length; i++)
@@ -16,6 +17,7 @@ for (int i = 0; i < args.Length; i++)
         case "--port" when i + 1 < args.Length && int.TryParse(args[i + 1], out int p): port = p; i++; break;
         case "--scene" when i + 1 < args.Length: scene = args[++i]; break;
         case "--runtime": runtime = true; break;
+        case "--mobile": mobile = true; break;
     }
 }
 
@@ -29,6 +31,7 @@ TaskScheduler.UnobservedTaskException += (_, e) =>
 try
 {
     using var engine = new Engine(new EngineOptions { ProjectRoot = Path.GetFullPath(project), RunWhenMinimized = !runtime });
+    if (mobile) engine.Input.Platform = PlatformMode.Mobile;
     var scripts = new ScriptHost { AutoReload = !runtime };
     engine.AddLayer(scripts);
 
@@ -40,7 +43,7 @@ try
         return 0;
     }
 
-    var editor = new EditorUI();
+    var editor = new EditorUI(scripts);
     engine.AddLayer(editor);
     if (scene != null)
     {

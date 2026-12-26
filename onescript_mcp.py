@@ -10,8 +10,9 @@ from pathlib import Path
 
 ENGINE_URL = os.environ.get("ONESCRIPT_URL", "http://localhost:5050").rstrip("/")
 TIMEOUT = float(os.environ.get("ONESCRIPT_TIMEOUT", "30"))
-SERVER_INFO = {"name": "onescript", "version": "2.1.0"}
+SERVER_INFO = {"name": "onescript", "version": "2.5.0"}
 DEFAULT_PROTOCOL = "2024-11-05"
+SLOW_ROUTES = {"/script", "/mesh", "/forma/build", "/forma/preview", "/rig/export"}
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = Path(os.environ.get("ONESCRIPT_PROJECT_DIR", str(BASE_DIR / "Project"))).resolve()
@@ -62,6 +63,12 @@ except Exception:
     pass
 
 OPEN_OBJECT = {"type": "object", "additionalProperties": True}
+VEC3 = {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+CAMERA_SCOPE = {
+    "type": "string",
+    "enum": ["auto", "editor", "game"],
+    "description": "auto (default) moves the editor camera in Edit and the game camera in Play.",
+}
 
 TOOLS = [
     {
@@ -75,6 +82,231 @@ TOOLS = [
         "description": "Compatibility bridge check: reports active OneScript Engine scene state.",
         "inputSchema": OPEN_OBJECT,
         "local": "compat_state",
+    },
+    {
+        "name": "onescript_help",
+        "description": "Self-documented catalog of every OneScript Engine command: endpoint, required and optional params (types, defaults, ranges) and a valid examplePayload. Call it before using a command for the first time or after an INVALID_SCHEMA error.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Filter by command name, e.g. 'camera' or 'scene.spawn'."},
+                "endpoint": {"type": "string", "description": "Filter by endpoint, e.g. '/scene'."},
+            },
+        },
+        "route": ("GET", "/commands"),
+    },
+    {
+        "name": "onescript_inspect_scene",
+        "description": "Structured live scene state: entities (id, name, active, parent, transform, components, materialSummary), active camera, playState (Edit|Play|Pause), FPS and latest console errors.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "details": {"type": "boolean", "description": "Include full component data (default false)."},
+                "entity": {"type": "string", "description": "Only this entity and its children."},
+                "errors": {"type": "integer", "minimum": 0, "maximum": 100, "description": "How many recent errors to include (default 10)."},
+            },
+        },
+        "route": ("GET", "/scene/state"),
+    },
+    {
+        "name": "onescript_raycast",
+        "description": "Cast a ray against colliders and terrain. Returns {hit, entityName, point, normal, distance}.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "origin": VEC3,
+                "direction": VEC3,
+                "maxDistance": {"type": "number", "exclusiveMinimum": 0, "description": "Default 1000."},
+                "ignore": {"type": "string", "description": "Entity to ignore, with its children."},
+                "triggers": {"type": "boolean", "description": "Include triggers (default false)."},
+            },
+            "required": ["origin", "direction"],
+        },
+        "route": ("POST", "/scene/raycast"),
+    },
+    {
+        "name": "onescript_scene_save",
+        "description": "Save the whole scene (hierarchy, transforms, materials, components, scripts) to a .scene.json file.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "e.g. Scenes/level1.scene.json. Default: the open scene."},
+                "name": {"type": "string"},
+            },
+        },
+        "route": ("POST", "/scene/save"),
+    },
+    {
+        "name": "onescript_scene_load",
+        "description": "Load a .scene.json file, replacing the current scene.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+            "required": ["path"],
+        },
+        "route": ("POST", "/scene/load"),
+    },
+    {
+        "name": "onescript_prefab_instantiate",
+        "description": "Create a copy of a .prefab.json with its whole hierarchy. Create prefabs with onescript_scene {action: save_prefab}.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "e.g. Prefabs/Enemy.prefab.json"},
+                "name": {"type": "string"},
+                "position": VEC3,
+                "rotation": {"type": "array", "items": {"type": "number"}, "description": "[pitch,yaw,roll] degrees."},
+                "scale": {"description": "Number or [x,y,z]."},
+                "parent": {"type": "string"},
+            },
+            "required": ["path"],
+        },
+        "route": ("POST", "/prefab/instantiate"),
+    },
+    {
+        "name": "onescript_camera_set",
+        "description": "Place and configure the camera. follow and orbital need targetEntity. In Play it drives an 'ApiCamera' entity that overrides the game camera until release:true.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "position": VEC3,
+                "lookAt": {"description": "[x,y,z] or an entity name."},
+                "fov": {"type": "number", "minimum": 15, "maximum": 120, "description": "Default 60."},
+                "mode": {"type": "string", "enum": ["orbital", "free", "follow", "cutscene"], "description": "Default free. cutscene glides to the pose in Play."},
+                "targetEntity": {"type": "string"},
+                "distance": {"type": "number", "minimum": 0.5, "maximum": 1000},
+                "offset": VEC3,
+                "smoothSpeed": {"type": "number", "minimum": 0, "maximum": 60},
+                "scope": CAMERA_SCOPE,
+                "release": {"type": "boolean", "description": "Remove ApiCamera and return control to the game camera."},
+            },
+        },
+        "route": ("POST", "/camera/set"),
+    },
+    {
+        "name": "onescript_camera_orbit",
+        "description": "Orbit the camera around a point or entity. Useful to look at something from several angles before onescript_vision_check.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {"description": "[x,y,z] or an entity name."},
+                "yaw": {"type": "number", "description": "Degrees (default 0)."},
+                "pitch": {"type": "number", "description": "Degrees, clamped to -89..89 (default 20)."},
+                "distance": {"type": "number", "minimum": 0.5, "maximum": 1000, "description": "Default 8."},
+                "fov": {"type": "number", "minimum": 15, "maximum": 120},
+                "scope": CAMERA_SCOPE,
+            },
+            "required": ["target"],
+        },
+        "route": ("POST", "/camera/orbit"),
+    },
+    {
+        "name": "onescript_sky_set",
+        "description": "Procedural sky, sun and scene light. preset (day|sunset|night) is applied first; the other fields adjust it. Also toggles shadow mapping and post-processing (bloom, ACES tone mapping, FXAA). Saved with the scene.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "preset": {"type": "string", "enum": ["day", "sunset", "night"]},
+                "zenith": {"type": "string", "description": "#RRGGBB"},
+                "horizon": {"type": "string", "description": "#RRGGBB"},
+                "ground": {"type": "string", "description": "#RRGGBB"},
+                "sunDirection": VEC3,
+                "sunColor": {"type": "string"},
+                "sunIntensity": {"type": "number", "minimum": 0, "maximum": 20},
+                "sunSize": {"type": "number", "minimum": 0, "maximum": 45, "description": "Disc radius in degrees; 0 hides it."},
+                "glow": {"type": "number", "minimum": 0, "maximum": 5},
+                "stars": {"type": "number", "minimum": 0, "maximum": 3},
+                "ambient": {"type": "string"},
+                "shadowColor": {"type": "string", "description": "Cel shadow tone."},
+                "celSoftness": {"type": "number", "minimum": 0.001, "maximum": 0.4},
+                "fog": {"type": "boolean"},
+                "fogColor": {"type": "string"},
+                "fogDensity": {"type": "number", "minimum": 0, "maximum": 1},
+                "shadows": {"description": "true/false or {enabled, strength, distance, softness, resolution}."},
+                "post": {"description": "true/false or {enabled, bloom, bloomThreshold, bloomIntensity, toneMapping, exposure, fxaa}."},
+            },
+        },
+        "route": ("POST", "/sky/set"),
+    },
+    {
+        "name": "onescript_particle_spawn",
+        "description": "Spawn 3D particles: one burst, or a continuous emission when duration > 0 (it follows entity). Any preset field can be overridden. Needs position or entity.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "preset": {"type": "string", "description": "spark|hit|dust|smoke|fire|explosion|magic|splash|aura|energy or a defined one."},
+                "position": VEC3,
+                "entity": {"type": "string"},
+                "offset": VEC3,
+                "direction": VEC3,
+                "scale": {"type": "number", "minimum": 0, "maximum": 100},
+                "count": {"type": "integer", "minimum": 0, "maximum": 2000},
+                "duration": {"type": "number", "minimum": 0, "maximum": 600},
+                "rate": {"type": "number", "minimum": 0, "maximum": 5000},
+                "lifetime": {"type": "number", "minimum": 0.02, "maximum": 30},
+                "speed": {"type": "number"},
+                "spread": {"type": "number", "minimum": 0, "maximum": 180},
+                "gravity": {"type": "number"},
+                "drag": {"type": "number", "minimum": 0},
+                "radius": {"type": "number", "minimum": 0},
+                "size": {"type": "number", "minimum": 0},
+                "endSize": {"type": "number", "minimum": 0},
+                "sizes": {"type": "array", "items": {"type": "number"}, "description": "Size curve over life."},
+                "color": {"type": "string"},
+                "endColor": {"type": "string"},
+                "colors": {"type": "array", "items": {"type": "string"}, "description": "Color gradient over life, #RRGGBBAA."},
+                "additive": {"type": "boolean"},
+            },
+        },
+        "route": ("POST", "/particle/spawn"),
+    },
+    {
+        "name": "onescript_texture_generate",
+        "description": "Generate a deterministic, seamless (tileable) procedural texture, optionally with a tangent-space normal map. Saves Textures/<name>.png (and <name>_n.png) and can assign it to an entity. save:false returns a gen: reference that scenes regenerate by themselves.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "preset": {"type": "string", "enum": ["rock", "wood", "marble", "clouds", "water_caustics", "bricks", "grass_stylized"]},
+                "name": {"type": "string"},
+                "size": {"type": "integer", "minimum": 16, "maximum": 2048, "description": "Default 256."},
+                "seed": {"type": "integer"},
+                "scale": {"type": "integer", "minimum": 1, "maximum": 16},
+                "colorA": {"type": "string"},
+                "colorB": {"type": "string"},
+                "normalMap": {"description": "true or a strength 0..20."},
+                "save": {"type": "boolean", "description": "Default true."},
+                "entity": {"type": "string", "description": "Assign it to this entity."},
+                "tiling": {"description": "Number or [u,v]."},
+            },
+            "required": ["preset"],
+        },
+        "route": ("POST", "/texture/generate"),
+    },
+    {
+        "name": "onescript_audio_synth",
+        "description": "Synthesize a 16-bit 44.1 kHz sound from a preset or from an oscillator with ADSR, frequency slide and low-pass. Returns clip, usable in audio play, AudioSource or Audio.Play in scripts. Needs preset or wave.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "preset": {"type": "string", "enum": ["jump", "hit", "explosion", "coin", "laser", "footstep", "powerup", "ui_click"]},
+                "wave": {"type": "string", "enum": ["Sine", "Square", "Sawtooth", "Triangle", "WhiteNoise", "PinkNoise"]},
+                "frequency": {"type": "number", "minimum": 20, "maximum": 19000},
+                "frequencySlide": {"type": "number", "description": "Hz per second."},
+                "attack": {"type": "number", "minimum": 0, "maximum": 5},
+                "decay": {"type": "number", "minimum": 0, "maximum": 5},
+                "sustain": {"type": "number", "minimum": 0, "maximum": 1},
+                "hold": {"type": "number", "minimum": 0, "maximum": 5},
+                "release": {"type": "number", "minimum": 0, "maximum": 5},
+                "lowPass": {"type": "number", "minimum": 0, "maximum": 20000},
+                "volume": {"type": "number", "minimum": 0, "maximum": 1},
+                "seed": {"type": "integer", "description": "Pitch variation; 0 is the original."},
+                "name": {"type": "string", "description": "Save as Audio/<name>.wav."},
+                "save": {"type": "boolean"},
+                "play": {"type": "boolean", "description": "Default true."},
+                "position": VEC3,
+            },
+        },
+        "route": ("POST", "/audio/synth"),
     },
     {
         "name": "onescript_status",
@@ -97,10 +329,10 @@ TOOLS = [
             "environment {sunDirection, sunColor, sunIntensity, ambient, fog, fogColor, fogDensity, skyTop, skyHorizon, skyGround}; "
             "camera {shake:{intensity,duration}, fovKick:{amount,duration}} or {name, ...camera fields}; editor_camera {position, target, fov, focus}; "
             "input_map {map:{actions:{jump:['key:Space','pad:RightFaceDown']}, axes:{move_x:{negative,positive,analog:['padaxis:LeftX']}}}}; "
-            "emit {event, payload}; play; stop; select {name}; view {preset: pc|16:9|20:9, gizmos}; gizmos {enabled}. "
+            "emit {event, payload}; play; stop; pause; resume; step {frames}; select {name}; undo; redo; open_code {path, line}; view {preset: pc|16:9|20:9, platform: pc|mobile (mobile shows touch controls), tool: move|rotate|scale, gizmos}; input {values:{move_y:1, jump:1}, seconds} simulates input in Play; gizmos {enabled}. "
             "Primitive 'grid' is a subdivided 1x1 plane (scale it; use shading:'water'). Extra component shortcuts on spawn/update: "
-            "rigidbody {mass, velocity, gravity, kinematic, drag, friction, bounciness}, navAgent {speed, target}, emitter {preset, rate}, "
-            "audio {clip, loop, playOnStart, spatial}, shading lit|cel|unlit|water, outline. "
+            "motor {moveSpeed, rotationSpeed, jumpForce, gravity, slopeLimit, useInput, cameraRelative} = CharacterMotor (camera-relative movement, use instead of rigidbody for characters), rigidbody {mass, velocity, gravity, kinematic, drag, friction, bounciness}, navAgent {speed, target}, emitter {preset, rate}, light {kind: point|spot|directional, color, intensity, range, spotAngle}, "
+            "audio {clip, loop, playOnStart, spatial}, shading lit|cel|unlit|water, outline, rimColor, rimIntensity, rimPower, shadowTint, castShadows, receiveShadows, texture, normalMap, tiling, water {amplitude, frequency, speed, deepColor, foamColor, foam, foamWidth, depthFade}. "
             "World: terrain {seed, height, scale, octaves, chunkSize, resolution, viewDistance, shading, colors{sand,grass,rock,snow}, position, enabled:false removes}; "
             "instancing {name, model, count, area:[w,d], circle, seed, scaleRange, onTerrain, shading, remove}; "
             "physics {gravity, enabled}; raycast {origin, direction, maxDistance}; "
@@ -131,14 +363,147 @@ TOOLS = [
         "route": ("POST", "/mesh"),
     },
     {
+        "name": "forma_build",
+        "description": (
+            "MiniForma parametric modeling (POST /forma/build): real CSG, bevels, lathe, spline sweeps and Catmull-Clark. Preferred over onescript_mesh for new models. "
+            "Write 'forma' as piped text, one piece per line; every bare line is part of the model and 'name = piece' defines a reusable piece that is not drawn by itself. Units are meters, Y up, front is +Z, right is +X, pieces are created centered at the origin. "
+            "Shapes: box(w,h,d) sphere(r) cylinder(r,h,top=) cone(r,h) torus(r,tube) prism(sides,r,h) capsule(r,h) lathe([[radius,y],...], segments=, angle=) "
+            "sweep(path=[[x,y,z],...], section=circle|square|hex|triangle|flat|[[x,y],...], r=, curve=catmull|bezier|linear, scale=[1,0.2], twist=deg, closed=true) group(a,b). "
+            "Operations after '|': move(x,y,z) rotate(x,y,z degrees) scale(s) mirror(x) union(p) cut(p) intersect(p) add(p) bevel(amount, select, segments=1..3) shell(thickness, open=top, outer=) "
+            "inset(amount, select, depth=) extrude(amount, select, scale=) subdivide(levels, crease=angle) crease(select) color(#RRGGBB, select) smooth(angle) uv(auto|triplanar|cylindrical|none, scale) ao(strength, curvature). "
+            "Selectors: top bottom front back left right sides all (faces); edges plus the same names, horizontal, convex, concave (edges). Combine with '+' and filter with '&' in quotes: \"top & y>0.5\". "
+            "Example: 'box(2,1,1) | bevel(0.05) | cut(cylinder(0.3,3) | rotate(90,0,0)) | color(#8C6A4A)'. Put color after cut to paint the inside too. "
+            "Returns triangles, closed, volume, width, height, depth and notes. save:false + spawn:true keeps it only in the scene as source 'forma:...', which also works anywhere a model path does."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "forma": {"type": ["string", "array"], "items": {"type": "string"}, "description": "Forma-Pipe text, or a list of lines."},
+                "name": {"type": "string", "description": "Model name (Models/<name>.glb). Default 'forma'."},
+                "save": {"type": "boolean", "description": "Default true."},
+                "spawn": {"type": "boolean", "description": "Create or update the entity in the scene (default false)."},
+                "entity": {"type": "string"},
+                "position": VEC3,
+                "rotation": {"type": "array", "items": {"type": "number"}, "description": "[pitch,yaw,roll] degrees."},
+                "scale": {"description": "Number or [x,y,z]."},
+                "shading": {"type": "string", "enum": ["lit", "cel", "unlit", "water"]},
+                "outline": {"description": "Width or true/false (default 0.012)."},
+                "outlineColor": {"type": "string"},
+                "preview": {"type": "boolean", "description": "Write Previews/<name>.png (default true)."},
+                "wireframe": {"type": "boolean"},
+                "includeBase64": {"type": "boolean", "description": "Return the preview image (default false)."},
+            },
+            "required": ["forma"],
+        },
+        "route": ("POST", "/forma/build"),
+    },
+    {
+        "name": "forma_preview",
+        "description": "Look at a MiniForma piece before building it (POST /forma/preview): returns one image with front, side, top and perspective views, real Width/Height/Depth in meters and optional wireframe. Does not touch the scene or Models/. Same 'forma' syntax as forma_build.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "forma": {"type": ["string", "array"], "items": {"type": "string"}},
+                "name": {"type": "string", "description": "Previews/<name>.png (default 'forma_preview')."},
+                "wireframe": {"type": "boolean", "description": "Default false."},
+                "shading": {"type": "string", "enum": ["lit", "cel", "unlit", "water"]},
+                "outline": {"description": "Width or true/false."},
+                "outlineColor": {"type": "string"},
+                "includeBase64": {"type": "boolean", "description": "Default true."},
+            },
+            "required": ["forma"],
+        },
+        "route": ("POST", "/forma/preview"),
+    },
+    {
+        "name": "onescript_rig_create",
+        "description": "Create or update an 18-bone skinned character (POST /rig/create) with AnimatorRig18, which picks idle, walk, run and jump from its movement. controller:true adds a capsule and CharacterMotor so the player can move it. Bones: Pelvis, Spine, Chest, Neck, Head, Shoulder/UpperArm/Forearm/Hand _L and _R, Thigh/Shin _L and _R, Foot_L (Foot_R is the end of Shin_R).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "entity": {"type": "string"},
+                "preset": {"type": "string", "enum": ["anime", "chibi", "heroic"]},
+                "height": {"type": "number", "minimum": 0.2, "maximum": 20},
+                "colors": {"type": "object", "description": "{skin, hair, shirt, pants, shoes, eyes} as #RRGGBB."},
+                "position": VEC3,
+                "rotation": {"type": "array", "items": {"type": "number"}},
+                "scale": {"description": "Number or [x,y,z]."},
+                "shading": {"type": "string", "enum": ["lit", "cel", "unlit"]},
+                "outline": {"description": "Width or true/false."},
+                "outlineColor": {"type": "string"},
+                "animator": {"type": "object", "description": "{clip: auto|idle|walk|run|jump, fade, speed, walkSpeed, runSpeed, intensity, moveSpeed}"},
+                "controller": {"type": "boolean"},
+            },
+            "required": ["entity"],
+        },
+        "route": ("POST", "/rig/create"),
+    },
+    {
+        "name": "onescript_rig_play",
+        "description": "Crossfade an 18-bone character to a clip (POST /rig/play). attack plays once over the current movement and emits the 'hit' event; auto returns to speed-based selection. Also accepts a saved clip name or an inline {tracks|steps, events} object using any of the 18 bones.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "entity": {"type": "string"},
+                "clip": {"description": "auto, idle, walk, run, jump, attack, a clip from Anims/ or an inline clip object."},
+                "fade": {"type": "number", "minimum": 0, "maximum": 5},
+                "loop": {"type": "boolean"},
+                "speed": {"type": "number", "minimum": 0.01, "maximum": 20},
+            },
+            "required": ["entity", "clip"],
+        },
+        "route": ("POST", "/rig/play"),
+    },
+    {
+        "name": "onescript_rig_attach",
+        "description": "Attach a weapon or accessory to any bone of an 18-bone character (POST /rig/attach). Pass item (existing entity) or model (.glb, primitive or 'forma:...'). Hands default to the palm. In C#: GetComponent<AnimatorRig18>().AttachToBone(\"Hand_R\", entity).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "entity": {"type": "string"},
+                "bone": {"type": "string", "description": "e.g. Hand_R, Head, Chest, Foot_R, Cabeza_Top (top of the head) or Espalda (back)."},
+                "item": {"type": "string"},
+                "model": {"type": "string"},
+                "name": {"type": "string"},
+                "position": VEC3,
+                "rotation": {"type": "array", "items": {"type": "number"}},
+                "scale": {"description": "Number or [x,y,z]."},
+                "color": {"type": "string"},
+                "shading": {"type": "string", "enum": ["lit", "cel", "unlit", "water"]},
+                "outline": {"description": "Width or true/false."},
+            },
+            "required": ["entity", "bone"],
+        },
+        "route": ("POST", "/rig/attach"),
+    },
+    {
+        "name": "onescript_rig_export",
+        "description": "Export an 18-bone character to Models/<name>.glb with skeleton, valid skin weights and the Idle, Walk, Run, Jump and Attack animations (POST /rig/export). Pass entity, or preset/height/colors to export without a scene character.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "entity": {"type": "string"},
+                "name": {"type": "string"},
+                "preset": {"type": "string", "enum": ["anime", "chibi", "heroic"]},
+                "height": {"type": "number", "minimum": 0.2, "maximum": 20},
+                "colors": {"type": "object"},
+                "preview": {"type": "boolean"},
+                "wireframe": {"type": "boolean"},
+                "outline": {"description": "Width or true/false."},
+                "includeBase64": {"type": "boolean"},
+            },
+        },
+        "route": ("POST", "/rig/export"),
+    },
+    {
         "name": "onescript_anim",
-        "description": "OneScript Engine animation (POST /anim). action: rig {entity, colors{bone:hex}, skin, legs, shading, outline, position} creates a 6-bone UniversalRig (Torso, Cabeza, Brazo_Izq, Brazo_Der, Pierna_Izq, Pierna_Der) + Animator; save {name, clip:{tracks:{bone:[{t, rot:[x,y,z], pos, ease: linear|easeIn|easeOut|cubic}]} or steps:[{pose, duration, hold, ease}], events:[{t, type: hitStop|cameraShake|particles|sound|event, duration, intensity, name}], loop}} -> Anims/<name>.anim.json; play {entity, clip: name|inline object, loop, speed, fade}; stop {entity}; attach {entity, socket: Mano_Izq|Mano_Der|Cabeza_Top|Espalda|Pie_Izq|Pie_Der, item or model}; list; get {entity}. Clips run in Edit mode too; hitStop/cameraShake only take effect while playing.",
+        "description": "OneScript Engine animation (POST /anim). For new characters prefer onescript_rig_create; save, play, stop, attach and get work with both rigs. action: rig {entity, colors{bone:hex}, skin, legs, shading, outline, position} creates a simple 6-bone UniversalRig (Torso, Cabeza, Brazo_Izq, Brazo_Der, Pierna_Izq, Pierna_Der) + Animator; save {name, clip:{tracks:{bone:[{t, rot:[x,y,z], pos, ease: linear|easeIn|easeOut|cubic}]} or steps:[{pose, duration, hold, ease}], events:[{t, type: hitStop|cameraShake|particles|sound|event, duration, intensity, name}], loop}} -> Anims/<name>.anim.json; play {entity, clip: name|inline object, loop, speed, fade}; stop {entity}; attach {entity, socket: Mano_Izq|Mano_Der|Cabeza_Top|Espalda|Pie_Izq|Pie_Der, item or model}; list; get {entity}. Clips run in Edit mode too; hitStop/cameraShake only take effect while playing.",
         "inputSchema": OPEN_OBJECT,
         "route": ("POST", "/anim"),
     },
     {
         "name": "onescript_script",
-        "description": "OneScript Engine C# scripting with hot reload (POST /script). action: write {name, code} (no code = template) | create | compile | list | get {name} | delete {name} | attach {entity, script, fields:{PublicField: value}} | detach {entity, script}. Scripts are classes deriving from ScriptBehaviour (overrides: Start, Update(dt), FixedUpdate(dt), OnDestroy, OnCollisionEnter(other, normal), OnTriggerEnter(other), OnTriggerExit(other)); helpers: Entity, Scene, Input, Physics, Audio, Particles, Ui, Nav, Events, Scheduler, Cameras, Saves, Time, Find, Spawn, Destroy, Print, On, Emit, After. Public float/int/bool/string/Vector2/Vector3/Color/enum fields are saved with the scene and kept across reloads. Compile errors come back with file, line and column; the previous version keeps running.",
+        "description": "OneScript Engine C# scripting with hot reload (POST /script). action: write {name, code} (no code = template) | create | compile | list | get {name} | delete {name} | attach {entity, script, fields:{PublicField: value}} | detach {entity, script}. Scripts are classes deriving from ScriptBehaviour (overrides: Start, Update(dt), FixedUpdate(dt), OnDestroy, OnCollisionEnter(other, normal), OnTriggerEnter(other), OnTriggerExit(other)); helpers: Entity, Scene, Input, Physics, Audio, Particles, Ui, Nav, Events, Scheduler, Cameras, Saves, Time, Find, Spawn, Destroy, Print, On, Emit, After. Public float/int/bool/string/Vector2/Vector3/Color/enum fields are saved with the scene and kept across reloads. Compile errors return ROSLYN_COMPILE_ERROR with file, line and column; the previous version keeps running.",
         "inputSchema": OPEN_OBJECT,
         "route": ("POST", "/script"),
     },
@@ -161,7 +526,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "since": {"type": "integer", "description": "Only entries with id greater than this."},
-                "level": {"type": "string", "enum": ["info", "warn", "error"]},
+                "level": {"type": "string", "enum": ["info", "warn", "error", "mcp"]},
                 "limit": {"type": "integer", "description": "Max entries (default 50)."},
             },
         },
@@ -220,16 +585,18 @@ TOOLS = [
     },
     {
         "name": "onescript_vision_check",
-        "description": "Prepare visual + dimensional validation package for Gemini: reads Previews/<name>.png or Captures/<name>.png, calculates exact bounding box dimensions from .mesh.json, and optionally returns base64 image data.",
+        "description": "Look at the engine: returns the PNG as an image. target 'viewport' captures what the camera sees right now; 'preview' reads Previews/<name>.png of a generated model with its bounding box; 'capture' reads Captures/<name>.png.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "enum": ["preview", "capture"], "description": "Default 'preview'."},
-                "name": {"type": "string", "description": "Model or capture name without extension."},
-                "takeFreshCapture": {"type": "boolean", "description": "If target='capture', capture viewport first."},
-                "includeBase64": {"type": "boolean", "description": "Include base64 PNG string (default false to save tokens)."},
+                "target": {"type": "string", "enum": ["viewport", "preview", "capture"], "description": "Default 'preview' when name is given, otherwise 'viewport'."},
+                "name": {"type": "string", "description": "Model or capture name without extension. Required for 'preview'."},
+                "takeFreshCapture": {"type": "boolean", "description": "If target='capture', capture the viewport first (default true)."},
+                "includeBase64": {"type": "boolean", "description": "Return the image itself (default true). false returns only its path."},
+                "width": {"type": "integer", "minimum": 64, "maximum": 4096, "description": "Fresh captures only (default 960)."},
+                "height": {"type": "integer", "minimum": 64, "maximum": 4096, "description": "Fresh captures only; cropped to the requested aspect."},
+                "showGizmos": {"type": "boolean", "description": "Fresh captures only (default false)."},
             },
-            "required": ["name"],
         },
         "local": "vision_check",
     },
@@ -277,6 +644,8 @@ def call_engine(method, path, args):
     else:
         data = json.dumps(args or {}, ensure_ascii=False).encode("utf-8")
         headers["Content-Type"] = "application/json"
+        if path in SLOW_ROUTES and "timeoutMs" not in (args or {}):
+            url += f"?timeoutMs={int(min(max(TIMEOUT - 2, 1), 120) * 1000)}"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
@@ -296,6 +665,11 @@ def call_engine(method, path, args):
         }
 
 
+def data_of(res):
+    data = res.get("data") if isinstance(res, dict) else None
+    return data if isinstance(data, dict) else {}
+
+
 def handle_compat_studios(_args):
     st = call_engine("GET", "/status", {"entities": False})
     if not st.get("ok"):
@@ -310,7 +684,7 @@ def handle_compat_state(_args):
     st = call_engine("GET", "/status", {"entities": False})
     if not st.get("ok"):
         return {"ok": False, "error": "Unable to find an active Studio instance (Open OneScript.exe first)."}
-    mode = st.get("mode", "Edit")
+    mode = data_of(st).get("mode", "Edit")
     return {
         "ok": True,
         "text": f"Available DataModels: OneScriptEngine | Current Studio Mode: {mode}",
@@ -411,8 +785,9 @@ def handle_inspect(args):
     if not ent_res.get("ok"):
         return ent_res
 
-    entity = ent_res.get("entity") or ent_res
-    pos = entity.get("position") or [0, 0, 0]
+    ent_data = data_of(ent_res)
+    entity = ent_data.get("entity") or {}
+    pos = ent_data.get("world") or entity.get("position") or [0, 0, 0]
     anim_res = call_engine("POST", "/anim", {"action": "get", "entity": name})
     scripts_res = call_engine("POST", "/script", {"action": "list"})
 
@@ -430,14 +805,14 @@ def handle_inspect(args):
         probes[label] = call_engine(
             "POST",
             "/scene",
-            {"action": "raycast", "origin": origin, "direction": vec, "maxDistance": ray_dist},
+            {"action": "raycast", "origin": origin, "direction": vec, "maxDistance": ray_dist, "ignore": name},
         )
 
     return {
         "ok": True,
         "entity": entity,
         "animation": anim_res if anim_res.get("ok") else None,
-        "loadedScripts": scripts_res.get("scripts") if scripts_res.get("ok") else None,
+        "loadedScripts": data_of(scripts_res).get("types") if scripts_res.get("ok") else None,
         "proximityRaycasts": probes,
     }
 
@@ -492,7 +867,7 @@ def handle_profiler(args):
             except Exception as e:
                 warnings.append(f"Could not parse {mf.name}: {e}")
 
-    fps = status.get("fps") if isinstance(status, dict) else None
+    fps = data_of(status).get("fps")
     if isinstance(fps, (int, float)) and fps < 55:
         warnings.append(f"Engine FPS dropped to {fps} (below 60 FPS Payback-3 target).")
 
@@ -533,13 +908,30 @@ def compute_mesh_bounds(mesh_json):
 
 
 def handle_vision_check(args):
-    target = args.get("target", "preview")
-    name = args.get("name", "shot")
-    include_b64 = bool(args.get("includeBase64", False))
+    name = args.get("name")
+    target = args.get("target") or ("preview" if name else "viewport")
+    include_image = bool(args.get("includeBase64", True))
 
+    if target == "viewport" or (target == "capture" and args.get("takeFreshCapture", True)):
+        request = {"name": name or "viewport", "includeBase64": include_image}
+        for key in ("width", "height", "showGizmos"):
+            if args.get(key) is not None:
+                request[key] = args[key]
+        if "width" not in request and "height" not in request:
+            request["width"] = 960
+        shot = call_engine("POST", "/viewport/capture", request)
+        if not shot.get("ok"):
+            return shot
+        info = dict(data_of(shot))
+        image = info.pop("imageBase64", None)
+        res = {"ok": True, "target": target, **info}
+        if image:
+            res["_image"] = image
+        return res
+
+    if not name:
+        return {"ok": False, "error": f"Provide 'name' for target '{target}'."}
     if target == "capture":
-        if args.get("takeFreshCapture", True):
-            call_engine("GET", "/screenshot", {"name": name, "clean": True})
         img_path = PROJECT_DIR / "Captures" / f"{name}.png"
         mesh_path = None
     else:
@@ -567,14 +959,14 @@ def handle_vision_check(args):
         "imageSizeKB": round(img_path.stat().st_size / 1024, 2),
         "boundingBox": bounds,
         "partCount": part_count,
-        "geminiAuditChecklist": [
+        "auditChecklist": [
             "Check silhouette readability across all 4 angles (front, side, top, 45deg).",
             "Verify anime cel-shading contrast, bevel smoothness, and clean proportions.",
             "Confirm boundingBox dimensions match game scale before spawning.",
         ],
     }
-    if include_b64:
-        res["imageBase64Png"] = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    if include_image:
+        res["_image"] = base64.b64encode(img_path.read_bytes()).decode("ascii")
     return res
 
 
@@ -584,7 +976,7 @@ def handle_audit_controls(args):
     if not ui_res.get("ok"):
         return ui_res
 
-    elements = ui_res.get("elements") or ui_res.get("items") or []
+    elements = data_of(ui_res).get("touch") or []
     joysticks = [e for e in elements if e.get("type") == "joystick"]
     touch_buttons = [e for e in elements if e.get("type") == "button" and e.get("input")]
     bound_inputs = {str(b.get("input", "")).lower() for b in touch_buttons}
@@ -626,12 +1018,35 @@ LOCAL_HANDLERS = {
 }
 
 
+def format_error(payload):
+    code = payload.get("errorCode")
+    if not code:
+        return json.dumps(payload, ensure_ascii=False, indent=1)
+    lines = [f"ERROR {code} (HTTP {payload.get('status')}) {payload.get('command') or ''}".rstrip(), str(payload.get("message", ""))]
+    if payload.get("doNotRetrySamePayload"):
+        lines += ["", "DO NOT RETRY THE SAME PAYLOAD (doNotRetrySamePayload: true)"]
+    if payload.get("hint"):
+        lines.append(payload["hint"])
+    diagnostics = payload.get("diagnostics") or []
+    if diagnostics:
+        lines += ["", "diagnostics:"]
+        for d in diagnostics:
+            where = f"{d['file']}({d.get('line')},{d.get('column')}) " if d.get("file") else ""
+            lines.append(f"- {where}{d.get('diagnosticId')}: {d.get('message')}")
+    for key in ("examplePayload", "expectedSchema", "batch", "details"):
+        if payload.get(key) is not None:
+            lines += ["", f"{key}:", json.dumps(payload[key], ensure_ascii=False)]
+    return "\n".join(lines)
+
+
 def tool_result(payload):
     ok = bool(payload.get("ok")) if isinstance(payload, dict) else False
-    return {
-        "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, indent=1)}],
-        "isError": not ok,
-    }
+    image = payload.pop("_image", None) if isinstance(payload, dict) else None
+    text = json.dumps(payload, ensure_ascii=False, indent=1) if ok or not isinstance(payload, dict) else format_error(payload)
+    content = [{"type": "text", "text": text}]
+    if image:
+        content.append({"type": "image", "data": image, "mimeType": "image/png"})
+    return {"content": content, "isError": not ok}
 
 
 def handle(msg):
@@ -661,14 +1076,17 @@ def handle(msg):
         if "local" in tool:
             return tool_result(LOCAL_HANDLERS[tool["local"]](args))
         verb, path = tool["route"]
-        return tool_result(call_engine(verb, path, args))
+        result = call_engine(verb, path, args)
+        if data_of(result).get("imageBase64"):
+            result["_image"] = result["data"].pop("imageBase64")
+        return tool_result(result)
     if msg_id is None:
         return None
     raise LookupError(f"Method not found: {method}")
 
 
 def main():
-    log(f"ready v2.1.0, engine at {ENGINE_URL}, project at {PROJECT_DIR}")
+    log(f"ready v{SERVER_INFO['version']}, engine at {ENGINE_URL}, project at {PROJECT_DIR}")
     for line in sys.stdin:
         line = line.strip()
         if not line:

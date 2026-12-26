@@ -1,4 +1,5 @@
 using System.Numerics;
+using OneScript.Physics;
 
 namespace OneScript.Core;
 
@@ -7,6 +8,7 @@ public struct RaycastHit
     public Entity Entity;
     public float Distance;
     public Vector3 Point;
+    public Vector3 Normal;
 }
 
 public interface ISceneRaycaster
@@ -35,13 +37,11 @@ public sealed class SceneQuery : ISceneRaycaster
             var c = e.GetComponent<Collider>();
             if (c == null || !c.Enabled || (c.IsTrigger && !includeTriggers)) continue;
             if (!e.ActiveInHierarchy || e.IsDescendantOf(ignore)) continue;
-            bool ok = c.Shape == ColliderShape.Sphere
-                ? MathUtil.RaySphere(origin, dir, c.WorldCenter, c.WorldRadius, out float d)
-                : MathUtil.RayBox(origin, dir, c.WorldBounds, out d);
-            if (!ok || d > best) continue;
+            if (c.Shape != ColliderShape.Sphere && (!MathUtil.RayBox(origin, dir, c.WorldBounds, out float near) || near > best)) continue;
+            if (!ShapeData.From(c).Raycast(origin, dir, out float d, out var normal) || d > best) continue;
             best = d;
             found = true;
-            hit = new RaycastHit { Entity = e, Distance = d, Point = origin + dir * d };
+            hit = new RaycastHit { Entity = e, Distance = d, Point = origin + dir * d, Normal = normal };
         }
         return found;
     }

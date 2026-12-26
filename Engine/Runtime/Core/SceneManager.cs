@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace OneScript.Core;
 
-public sealed class SceneManager
+public sealed partial class SceneManager
 {
     public const string SceneFormat = "onescript.scene";
     public const string PrefabFormat = "onescript.prefab";
@@ -306,12 +306,20 @@ public sealed class SceneManager
     static readonly (string Key, string Type)[] Shortcuts =
     {
         ("rigidbody", "Rigidbody"), ("navAgent", "NavAgent"), ("emitter", "ParticleEmitter"),
-        ("audio", "AudioSource"), ("terrain", "Terrain"), ("scatter", "Scatter")
+        ("audio", "AudioSource"), ("terrain", "Terrain"), ("scatter", "Scatter"), ("motor", "CharacterMotor"), ("light", "Light"),
+        ("rig18", "Rig18"), ("animator18", "AnimatorRig18")
     };
 
     public Component AddOrUpdateComponent(Entity e, string type, JsonElement data)
     {
         if (string.IsNullOrWhiteSpace(type)) throw new ArgumentException("Falta 'type' en el componente");
+        if (type.EndsWith("Collider", StringComparison.OrdinalIgnoreCase) && type.Length > 8 && ComponentFactory.IsBuiltin(type) && e.GetComponent<Collider>() is { } old)
+        {
+            old.Shape = ((Collider)ComponentFactory.Create(type)).Shape;
+            old.Read(data);
+            return old;
+        }
+        if (e.GetComponent(type) is MissingComponent && ComponentFactory.Has(type)) ResolveMissing(e);
         var existing = e.GetComponent(type);
         if (existing != null)
         {
@@ -322,6 +330,41 @@ public sealed class SceneManager
         c.Read(data);
         e.AddComponent(c);
         return c;
+    }
+
+    public int ResolveMissing()
+    {
+        int count = 0;
+        for (int i = 0; i < _entities.Count; i++) count += ResolveMissing(_entities[i]);
+        return count;
+    }
+
+    static int ResolveMissing(Entity e)
+    {
+        int count = 0;
+        for (int i = e.Components.Count - 1; i >= 0; i--)
+        {
+            if (e.Components[i] is not MissingComponent missing || !ComponentFactory.Has(missing.TypeName)) continue;
+            string type = missing.TypeName;
+            string data = JsonUtil.Write(w =>
+            {
+                w.WriteStartObject();
+                w.WriteBoolean("enabled", missing.Enabled);
+                missing.Write(w);
+                w.WriteEndObject();
+            });
+            try
+            {
+                using var doc = JsonDocument.Parse(data);
+                var fresh = ComponentFactory.Create(type);
+                fresh.Read(doc.RootElement);
+                e.RemoveComponent(missing);
+                e.AddComponent(fresh);
+                count++;
+            }
+            catch (Exception ex) { Log.Exception($"{e.Name}.{type}", ex); }
+        }
+        return count;
     }
 
     public string Serialize() => JsonUtil.Write(w =>
@@ -385,7 +428,9 @@ public sealed class SceneManager
         w.WriteEndObject();
     }
 
-    public void Load(string json)
+    public void Load(string json) => Load(json, true);
+
+    internal void Load(string json, bool rebuild)
     {
         using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
         var root = doc.RootElement;
@@ -395,7 +440,7 @@ public sealed class SceneManager
         Name = root.Str("name", "main");
         _environment.Reset();
         if (root.Has("environment", out var env)) _environment.Read(env);
-        if (root.Has("entities", out var list)) CreateEntities(list, true, null);
+        if (root.Has("entities", out var list)) CreateEntities(list, true, null, rebuild);
         UpdateTransforms();
     }
 
@@ -414,7 +459,7 @@ public sealed class SceneManager
         return top;
     }
 
-    List<Entity> CreateEntities(JsonElement list, bool preserveIds, Entity? rootParent)
+    List<Entity> CreateEntities(JsonElement list, bool preserveIds, Entity? rootParent, bool rebuild = true)
     {
         if (list.ValueKind != JsonValueKind.Array) throw JsonUtil.Bad("entities", "una lista");
         var map = new Dictionary<int, Entity>();
@@ -441,7 +486,7 @@ public sealed class SceneManager
         for (int i = 0; i < items.Length; i++)
         {
             int pid = items[i].Int("parent", 0);
-            if (pid != 0 && map.TryGetValue(pid, out var p)) created[i].SetParent(p);
+            if (pid != 0 && (map.TryGetValue(pid, out var p) || (preserveIds && _byId.TryGetValue(pid, out p)))) created[i].SetParent(p);
             else if (rootParent != null) created[i].SetParent(rootParent);
         }
 
@@ -453,7 +498,9 @@ public sealed class SceneManager
                 string type = c.Str("type");
                 try
                 {
-                    var comp = ComponentFactory.Create(type);
+                    bool known = ComponentFactory.Has(type);
+                    if (!known) Log.Warn($"{created[i].Name}: el componente '{type}' no existe todavia; se conservan sus datos");
+                    var comp = known ? ComponentFactory.Create(type) : new MissingComponent(type);
                     comp.Read(c);
                     created[i].AddComponent(comp);
                 }
@@ -463,7 +510,8 @@ public sealed class SceneManager
                 }
             }
         }
-        foreach (var e in created) RunAfterApply(e);
+        if (rebuild)
+            foreach (var e in created) RunAfterApply(e);
         return created;
     }
 

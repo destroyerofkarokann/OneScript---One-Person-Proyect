@@ -92,6 +92,10 @@ public sealed class UniversalRig : Component, IAfterApply
     public Shading Shading = Shading.Cel;
     public float Outline = 0.02f;
     public Color OutlineColor = Color.Black;
+    public Color RimColor = Color.White;
+    public float RimIntensity = 0.25f;
+    public float RimPower = 3.5f;
+    public Color? ShadowTint;
 
     readonly Entity?[] _bones = new Entity?[RigLayout.BoneCount];
     readonly Entity?[] _visuals = new Entity?[RigLayout.BoneCount];
@@ -236,6 +240,10 @@ public sealed class UniversalRig : Component, IAfterApply
             r.Shading = Shading;
             r.Outline = Outline;
             r.OutlineColor = OutlineColor;
+            r.RimColor = RimColor;
+            r.RimIntensity = RimIntensity;
+            r.RimPower = RimPower;
+            r.ShadowTint = ShadowTint;
         }
     }
 
@@ -271,6 +279,10 @@ public sealed class UniversalRig : Component, IAfterApply
         w.WriteString("shading", Shading.ToString().ToLowerInvariant());
         w.WriteNumber("outline", Outline);
         w.WriteColor("outlineColor", OutlineColor);
+        w.WriteColor("rimColor", RimColor);
+        w.WriteNumber("rimIntensity", RimIntensity);
+        w.WriteNumber("rimPower", RimPower);
+        if (ShadowTint is { } tint) w.WriteColor("shadowTint", tint);
     }
 
     public override void Read(JsonElement d)
@@ -309,6 +321,10 @@ public sealed class UniversalRig : Component, IAfterApply
         if (d.Has("outline", out var o))
             Outline = o.ValueKind switch { JsonValueKind.True => 0.02f, JsonValueKind.False => 0f, _ => Math.Clamp(d.Num("outline"), 0f, 1f) };
         OutlineColor = d.Col("outlineColor", OutlineColor);
+        RimColor = d.Col("rimColor", RimColor);
+        RimIntensity = Math.Clamp(d.Num("rimIntensity", RimIntensity), 0f, 5f);
+        RimPower = Math.Clamp(d.Num("rimPower", RimPower), 0.1f, 32f);
+        ShadowTint = MeshRenderer.ReadTint(d, ShadowTint);
         Enabled = d.Flag("enabled", Enabled);
         if (Entity != null && _visuals[0] != null) ApplyVisuals();
     }

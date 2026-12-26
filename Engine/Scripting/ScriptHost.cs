@@ -4,12 +4,16 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 using OneScript.Core;
 using Raylib_cs;
 
 namespace OneScript.Scripting;
 
-public sealed record ScriptDiagnostic(string File, int Line, int Column, string Severity, string Code, string Message);
+public sealed record ScriptDiagnostic(string File, int Line, int Column, string Severity, string Code, string Message)
+{
+    internal string Path = "";
+}
 
 public sealed class ScriptCompileResult
 {
@@ -33,10 +37,13 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
         global using OneScript.Core;
         global using OneScript.Anim;
         global using OneScript.Audio;
+        global using OneScript.Gameplay;
         global using OneScript.Graphics;
+        global using OneScript.Modeling;
         global using OneScript.Navigation;
         global using OneScript.Particles;
         global using OneScript.Physics;
+        global using OneScript.Procedural;
         global using OneScript.UI;
         global using OneScript.World;
         global using Raylib_cs;
@@ -63,6 +70,7 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
     {
         _engine = engine;
         Directory.CreateDirectory(Folder);
+        Log.ScriptRoot = Folder;
         Compile();
         try
         {
@@ -121,7 +129,16 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
         return result;
     }
 
+    public ScriptCompileResult Recompile()
+    {
+        var result = Compile();
+        _changed = false;
+        _debounce = 0;
+        return result;
+    }
+
     public bool Delete(string name)
+
     {
         string path = PathFor(name);
         if (!File.Exists(path)) return false;
@@ -181,7 +198,8 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Release, nullableContextOptions: NullableContextOptions.Disable));
 
             using var pe = new MemoryStream();
-            var emit = compilation.Emit(pe);
+            using var pdb = new MemoryStream();
+            var emit = compilation.Emit(pe, pdb, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
             result.Diagnostics = emit.Diagnostics
                 .Where(d => d.Severity >= DiagnosticSeverity.Warning)
                 .Select(ToDiagnostic)
@@ -195,14 +213,15 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
                 result.Milliseconds = sw.Elapsed.TotalMilliseconds;
                 result.Types = _types.Keys.ToArray();
                 foreach (var d in result.Diagnostics.Where(d => d.Severity == "error").Take(8))
-                    Log.Error($"{d.File}({d.Line},{d.Column}) {d.Code}: {d.Message}");
+                    Log.Error($"{d.File}({d.Line},{d.Column}) {d.Code}: {d.Message}", d.Path, d.Line);
                 Log.Warn("Los scripts no compilan: se mantiene la version anterior");
                 return Last = result;
             }
 
             pe.Position = 0;
+            pdb.Position = 0;
             context = new AssemblyLoadContext($"scripts-{_generation}", isCollectible: true);
-            var asm = context.LoadFromStream(pe);
+            var asm = context.LoadFromStream(pe, pdb);
             newTypes = asm.GetTypes()
                 .Where(t => t.IsClass && !t.IsAbstract && typeof(ScriptBehaviour).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) != null)
                 .ToArray();
@@ -247,7 +266,7 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
             span.StartLinePosition.Character + 1,
             d.Severity.ToString().ToLowerInvariant(),
             d.Id,
-            d.GetMessage());
+            d.GetMessage()) { Path = span.Path ?? "" };
     }
 
     void Swap(Type[] newTypes, ScriptCompileResult result)
@@ -282,6 +301,10 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
                 e.RemoveComponent(oldComp);
                 if (!_types.ContainsKey(typeName))
                 {
+                    using var kept = JsonDocument.Parse(data);
+                    var missing = new MissingComponent(typeName);
+                    missing.Read(kept.RootElement);
+                    e.AddComponent(missing);
                     dropped.Add($"{e.Name}.{typeName}");
                     continue;
                 }
@@ -301,8 +324,9 @@ public sealed class ScriptHost : IEngineLayer, IDisposable
                 }
             }
         }
+        result.Migrated += scene.ResolveMissing();
         result.Dropped = dropped.ToArray();
-        foreach (var d in dropped) Log.Warn($"Script quitado (la clase ya no existe): {d}");
+        foreach (var d in dropped) Log.Warn($"La clase ya no existe; se conservan sus datos: {d}");
     }
 
     public void Dispose()

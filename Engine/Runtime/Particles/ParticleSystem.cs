@@ -26,6 +26,8 @@ public sealed class ParticlePreset
     public Color Color = Color.White;
     public Color EndColor = new(255, 255, 255, 0);
     public bool Additive;
+    public Color[]? Colors;
+    public float[]? Sizes;
 
     public ParticlePreset Clone() => (ParticlePreset)MemberwiseClone();
 
@@ -48,6 +50,22 @@ public sealed class ParticlePreset
         Color = d.Col("color", Color);
         EndColor = d.Col("endColor", EndColor);
         Additive = d.Flag("additive", Additive);
+        if (d.Has("color") || d.Has("endColor")) Colors = null;
+        if (d.Has("size") || d.Has("endSize")) Sizes = null;
+        if (d.Has("colors", out var colors)) Colors = ReadColors(colors);
+        if (d.Has("sizes", out var sizes)) Sizes = ReadSizes(sizes);
+    }
+
+    static Color[]? ReadColors(JsonElement a)
+    {
+        if (a.ValueKind != JsonValueKind.Array || a.GetArrayLength() is 0 or > 16) throw JsonUtil.Bad("colors", "una lista de 1 a 16 colores \"#RRGGBBAA\"");
+        return a.EnumerateArray().Select(c => c.ValueKind == JsonValueKind.String ? JsonUtil.ParseColor(c.GetString()!, "colors") : throw JsonUtil.Bad("colors", "colores \"#RRGGBBAA\"")).ToArray();
+    }
+
+    static float[]? ReadSizes(JsonElement a)
+    {
+        if (a.ValueKind != JsonValueKind.Array || a.GetArrayLength() is 0 or > 16) throw JsonUtil.Bad("sizes", "una lista de 1 a 16 numeros");
+        return a.EnumerateArray().Select(v => v.ValueKind == JsonValueKind.Number ? MathF.Max(v.GetSingle(), 0f) : throw JsonUtil.Bad("sizes", "numeros")).ToArray();
     }
 
     public void Write(Utf8JsonWriter w)
@@ -69,6 +87,18 @@ public sealed class ParticlePreset
         w.WriteColor("color", Color);
         w.WriteColor("endColor", EndColor);
         w.WriteBoolean("additive", Additive);
+        if (Colors != null)
+        {
+            w.WriteStartArray("colors");
+            foreach (var c in Colors) w.WriteStringValue(JsonUtil.ToHex(c));
+            w.WriteEndArray();
+        }
+        if (Sizes != null)
+        {
+            w.WriteStartArray("sizes");
+            foreach (float s in Sizes) w.WriteNumberValue(s);
+            w.WriteEndArray();
+        }
     }
 
     static Vector3 SafeDir(Vector3 v) => v.LengthSquared() > 1e-8f ? Vector3.Normalize(v) : Vector3.UnitY;
@@ -83,6 +113,8 @@ public sealed class ParticlePreset
         yield return new ParticlePreset { Name = "explosion", Count = 70, Lifetime = 0.8f, LifetimeJitter = 0.5f, Speed = 9f, Spread = 180f, Gravity = -3f, Drag = 3.5f, Size = 0.45f, EndSize = 0.9f, Radius = 0.3f, Color = new(255, 210, 110, 255), EndColor = new(90, 70, 60, 0), Additive = true };
         yield return new ParticlePreset { Name = "magic", Count = 24, Rate = 30f, Lifetime = 1.1f, Speed = 1.5f, Spread = 180f, Gravity = 1.2f, Drag = 1.5f, Size = 0.12f, EndSize = 0f, Radius = 0.4f, Color = new(150, 120, 255, 255), EndColor = new(80, 220, 255, 0), Additive = true };
         yield return new ParticlePreset { Name = "splash", Count = 30, Lifetime = 0.7f, Speed = 5f, Spread = 35f, Gravity = -16f, Drag = 0.5f, Size = 0.1f, EndSize = 0.04f, Radius = 0.2f, Color = new(200, 230, 255, 230), EndColor = new(120, 180, 255, 0) };
+        yield return new ParticlePreset { Name = "aura", Count = 60, Rate = 150f, Lifetime = 0.75f, Speed = 2.6f, SpeedJitter = 0.4f, Spread = 12f, Gravity = 1.5f, Drag = 0.6f, Radius = 0.7f, Additive = true, Size = 0.4f, Sizes = new[] { 0.15f, 0.55f, 0.4f, 0f }, Color = new(255, 236, 150, 210), Colors = new Color[] { new(255, 255, 235, 0), new(255, 236, 150, 210), new(255, 176, 48, 150), new(255, 96, 24, 0) } };
+        yield return new ParticlePreset { Name = "energy", Count = 32, Rate = 45f, Lifetime = 0.55f, Speed = 5f, Spread = 180f, Gravity = 0f, Drag = 5f, Radius = 0.25f, Additive = true, Size = 0.22f, Sizes = new[] { 0.05f, 0.24f, 0.02f }, Color = new(140, 230, 255, 255), Colors = new Color[] { new(255, 255, 255, 255), new(140, 230, 255, 255), new(60, 110, 255, 0) } };
     }
 }
 
@@ -94,8 +126,23 @@ public sealed class ParticleSystem : IDisposable
         public float Life, MaxLife, Size0, Size1, Gravity, Drag;
         public Color C0, C1;
         public bool Additive;
+        public Color[]? Colors;
+        public float[]? Sizes;
     }
 
+    sealed class Stream
+    {
+        public required ParticlePreset Preset;
+        public Entity? Follow;
+        public Vector3 Position;
+        public Vector3? Direction;
+        public float Scale, Rate, Remaining, Accumulated;
+        public Color? Color;
+    }
+
+    readonly List<Stream> _streams = new();
+
+    public const int MaxStreams = 128;
     public const int Capacity = 8192;
 
     readonly Particle[] _p = new Particle[Capacity];
@@ -114,11 +161,39 @@ public sealed class ParticleSystem : IDisposable
         _presets["fuego"] = _presets["fire"];
         _presets["magia"] = _presets["magic"];
         _presets["golpe"] = _presets["hit"];
+        _presets["energia"] = _presets["energy"];
         renderer.AddHook(RenderStage.Particles, Draw);
         events.Subscribe("anim:particles", OnAnimEvent);
     }
 
     public int Count => _count;
+    public int StreamCount => _streams.Count;
+
+    public void Play(ParticlePreset preset, Vector3 position, Entity? follow, Vector3? direction, float scale, float rate, float duration, Color? color = null)
+    {
+        if (_streams.Count >= MaxStreams) throw new InvalidOperationException($"Hay {MaxStreams} emisiones activas: usa particles op:clear");
+        _streams.Add(new Stream { Preset = preset, Position = position, Follow = follow, Direction = direction, Scale = scale, Rate = rate, Remaining = duration, Color = color });
+    }
+
+    void UpdateStreams(float dt)
+    {
+        for (int i = _streams.Count - 1; i >= 0; i--)
+        {
+            var s = _streams[i];
+            if (s.Follow is { IsDestroyed: true })
+            {
+                _streams.RemoveAt(i);
+                continue;
+            }
+            s.Accumulated += s.Rate * MathF.Min(dt, s.Remaining);
+            int n = (int)s.Accumulated;
+            s.Accumulated -= n;
+            var position = s.Follow != null ? Vector3.Transform(s.Position, s.Follow.WorldMatrix) : s.Position;
+            if (n > 0) Emit(s.Preset, position, s.Direction, s.Scale, n, s.Color);
+            s.Remaining -= dt;
+            if (s.Remaining <= 0) _streams.RemoveAt(i);
+        }
+    }
     public bool Enabled = true;
     public IEnumerable<ParticlePreset> Presets => _presets.Values.Distinct();
 
@@ -181,6 +256,9 @@ public sealed class ParticleSystem : IDisposable
             q.C0 = color ?? p.Color;
             q.C1 = color is { } c ? new Color(c.R, c.G, c.B, p.EndColor.A) : p.EndColor;
             q.Additive = p.Additive;
+            q.Colors = color == null ? p.Colors : null;
+            q.Sizes = p.Sizes;
+            if (p.Sizes != null) q.Size0 = scale;
             emitted++;
         }
         return emitted;
@@ -203,6 +281,7 @@ public sealed class ParticleSystem : IDisposable
     public void Update(float dt)
     {
         if (dt <= 0) return;
+        UpdateStreams(dt);
         for (int i = 0; i < _count;)
         {
             ref var q = ref _p[i];
@@ -219,7 +298,27 @@ public sealed class ParticleSystem : IDisposable
         }
     }
 
-    public void Clear() => _count = 0;
+    public void Clear()
+    {
+        _count = 0;
+        _streams.Clear();
+    }
+
+    static float At(float[] stops, float t)
+    {
+        float x = t * (stops.Length - 1);
+        int i = Math.Min((int)x, stops.Length - 1);
+        return i + 1 < stops.Length ? stops[i] + (stops[i + 1] - stops[i]) * (x - i) : stops[i];
+    }
+
+    static Color At(Color[] stops, float t)
+    {
+        float x = t * (stops.Length - 1);
+        int i = Math.Min((int)x, stops.Length - 1);
+        if (i + 1 >= stops.Length) return stops[i];
+        Color a = stops[i], b = stops[i + 1];
+        return new Color(Lerp(a.R, b.R, x - i), Lerp(a.G, b.G, x - i), Lerp(a.B, b.B, x - i), Lerp(a.A, b.A, x - i));
+    }
 
     void EnsureDot()
     {
@@ -262,9 +361,14 @@ public sealed class ParticleSystem : IDisposable
             ref var q = ref _p[i];
             if (q.Additive != additive) continue;
             float t = 1f - q.Life / q.MaxLife;
-            float s = (q.Size0 + (q.Size1 - q.Size0) * t) * 0.5f;
+            float s = (q.Sizes != null ? At(q.Sizes, t) * q.Size0 : q.Size0 + (q.Size1 - q.Size0) * t) * 0.5f;
             if (s <= 0) continue;
-            Rlgl.Color4ub(Lerp(q.C0.R, q.C1.R, t), Lerp(q.C0.G, q.C1.G, t), Lerp(q.C0.B, q.C1.B, t), Lerp(q.C0.A, q.C1.A, t));
+            if (q.Colors != null)
+            {
+                var c = At(q.Colors, t);
+                Rlgl.Color4ub(c.R, c.G, c.B, c.A);
+            }
+            else Rlgl.Color4ub(Lerp(q.C0.R, q.C1.R, t), Lerp(q.C0.G, q.C1.G, t), Lerp(q.C0.B, q.C1.B, t), Lerp(q.C0.A, q.C1.A, t));
             var r = right * s;
             var u = up * s;
             var p = q.Position;

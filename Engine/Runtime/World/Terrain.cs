@@ -253,6 +253,7 @@ public sealed class ChunkStreamer : IHeightProvider
         _shaders = shaders;
         _renderer = renderer;
         renderer.AddHook(RenderStage.Opaque, Draw);
+        renderer.AddHook(RenderStage.Shadows, DrawShadows);
     }
 
     public TerrainComponent? Active
@@ -377,6 +378,20 @@ public sealed class ChunkStreamer : IHeightProvider
         return new Chunk { X = d.X, Z = d.Z, Model = Raylib.LoadModelFromMesh(mesh), Bounds = d.Bounds };
     }
 
+    void DrawShadows(RenderContext ctx)
+    {
+        var t = Active;
+        if (t == null || _chunks.Count == 0) return;
+        var origin = t.Entity.WorldPosition;
+        foreach (var c in _chunks.Values)
+        {
+            var offset = origin + new Vector3(c.X * t.Settings.ChunkSize, 0, c.Z * t.Settings.ChunkSize);
+            if (!ctx.Frustum.Intersects(new BoundingBox(c.Bounds.Min + offset, c.Bounds.Max + offset))) continue;
+            RenderPipeline.DrawMeshes(c.Model, _shaders.ShadowMaterial, MathUtil.ToRaylib(Matrix4x4.CreateTranslation(offset)));
+            _renderer.CountDrawCalls(1);
+        }
+    }
+
     void Draw(RenderContext ctx)
     {
         var t = Active;
@@ -384,6 +399,7 @@ public sealed class ChunkStreamer : IHeightProvider
         var s = t.Settings;
         var origin = t.Entity.WorldPosition;
         var shader = _shaders.Get(s.Shading);
+        _shaders.SetSurface(s.Shading, Surface.Plain);
         foreach (var c in _chunks.Values)
         {
             var offset = origin + new Vector3(c.X * s.ChunkSize, 0, c.Z * s.ChunkSize);

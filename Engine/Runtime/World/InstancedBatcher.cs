@@ -25,6 +25,7 @@ public sealed class ScatterComponent : Component
     public Shading Shading = Shading.Cel;
     public float CullDistance = 200f;
     public float ClearRadius;
+    public bool CastShadows = true;
 
     public ModelAsset? Asset { get; private set; }
     internal Matrix4x4[] Instances = Array.Empty<Matrix4x4>();
@@ -90,6 +91,7 @@ public sealed class ScatterComponent : Component
         w.WriteString("shading", Shading.ToString().ToLowerInvariant());
         w.WriteNumber("cullDistance", CullDistance);
         w.WriteNumber("clearRadius", ClearRadius);
+        w.WriteBoolean("castShadows", CastShadows);
     }
 
     public override void Read(JsonElement d)
@@ -115,6 +117,7 @@ public sealed class ScatterComponent : Component
         if (d.Has("shading")) Shading = MeshRenderer.ParseShading(d.Str("shading"));
         CullDistance = MathF.Max(d.Num("cullDistance", CullDistance), 1f);
         ClearRadius = MathF.Max(d.Num("clearRadius", ClearRadius), 0f);
+        CastShadows = d.Flag("castShadows", CastShadows);
         Enabled = d.Flag("enabled", Enabled);
         BuiltHash = 0;
     }
@@ -139,6 +142,7 @@ public sealed class InstancedBatcher : IDisposable
         _renderer = renderer;
         _terrain = terrain;
         renderer.AddHook(RenderStage.Instanced, Draw);
+        renderer.AddHook(RenderStage.Shadows, DrawShadows);
     }
 
     public IReadOnlyList<ScatterComponent> Items => _items;
@@ -191,6 +195,42 @@ public sealed class InstancedBatcher : IDisposable
         s.Placed = placed;
     }
 
+    bool Refresh(ScatterComponent s, int terrainHash)
+    {
+        if (!s.Enabled || !s.Entity.ActiveInHierarchy || s.Asset == null || s.Count == 0) return false;
+        int hash = s.SettingsHash(terrainHash);
+        if (hash != s.BuiltHash) Build(s, hash);
+        if (_buffer.Length < s.Placed) _buffer = new Matrix4x4[Math.Max(s.Placed, _buffer.Length * 2)];
+        return true;
+    }
+
+    unsafe void DrawShadows(RenderContext ctx)
+    {
+        if (_items.Count == 0) return;
+        int terrainHash = _terrain.Active?.Settings.Hash() ?? 0;
+        bool instanced = _shaders.ShadowInstancingReady;
+        for (int n = 0; n < _items.Count; n++)
+        {
+            var s = _items[n];
+            if (!s.CastShadows || !Refresh(s, terrainHash)) continue;
+            int k = 0;
+            for (int i = 0; i < s.Placed; i++)
+                if (ctx.Frustum.Intersects(s.Centers[i], s.Radii[i])) _buffer[k++] = MathUtil.ToRaylib(s.Instances[i]);
+            if (k == 0) continue;
+            var model = s.Asset!.Model;
+            if (instanced)
+            {
+                for (int m = 0; m < model.MeshCount; m++) Raylib.DrawMeshInstanced(model.Meshes[m], _shaders.ShadowInstancedMaterial, _buffer, k);
+                _renderer.CountDrawCalls(model.MeshCount);
+            }
+            else
+            {
+                for (int i = 0; i < k; i++) RenderPipeline.DrawMeshes(model, _shaders.ShadowMaterial, _buffer[i]);
+                _renderer.CountDrawCalls(k * model.MeshCount);
+            }
+        }
+    }
+
     unsafe void Draw(RenderContext ctx)
     {
         VisibleInstances = 0;
@@ -207,12 +247,9 @@ public sealed class InstancedBatcher : IDisposable
         for (int n = 0; n < _items.Count; n++)
         {
             var s = _items[n];
-            if (!s.Enabled || !s.Entity.ActiveInHierarchy || s.Asset == null || s.Count == 0) continue;
-            int hash = s.SettingsHash(terrainHash);
-            if (hash != s.BuiltHash) Build(s, hash);
+            if (!Refresh(s, terrainHash)) continue;
             TotalInstances += s.Placed;
 
-            if (_buffer.Length < s.Placed) _buffer = new Matrix4x4[Math.Max(s.Placed, _buffer.Length * 2)];
             float cull2 = s.CullDistance * s.CullDistance;
             int k = 0;
             for (int i = 0; i < s.Placed; i++)
@@ -224,8 +261,10 @@ public sealed class InstancedBatcher : IDisposable
             VisibleInstances += k;
             if (k == 0) continue;
 
-            var model = s.Asset.Model;
+            var model = s.Asset!.Model;
             bool instanced = _shaders.InstancingReady;
+            if (instanced) _shaders.SetSurfaceInstanced(s.Shading, Surface.Plain);
+            else _shaders.SetSurface(s.Shading, Surface.Plain);
             _material.Shader = instanced ? _shaders.GetInstanced(s.Shading) : _shaders.Get(s.Shading);
             for (int m = 0; m < model.MeshCount; m++)
             {

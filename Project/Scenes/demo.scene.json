@@ -17,7 +17,12 @@
     "fogDensity": 0.006,
     "skyTop": "#3F7FD0",
     "skyHorizon": "#BFD6EA",
-    "skyGround": "#6E8A5A"
+    "skyGround": "#6E8A5A",
+    "post": {
+      "enabled": true,
+      "bloomIntensity": 0.4,
+      "exposure": 0.8
+    }
   },
   "entities": [
     {
@@ -1770,20 +1775,10 @@
           "trigger": false
         },
         {
-          "type": "Rigidbody",
+          "type": "CharacterMotor",
           "enabled": true,
-          "mass": 1,
-          "velocity": [
-            0,
-            0,
-            0
-          ],
-          "gravity": true,
-          "gravityScale": 1,
-          "kinematic": false,
-          "drag": 0.1,
-          "friction": 0,
-          "bounciness": 0
+          "moveSpeed": 6.5,
+          "rotationSpeed": 12
         },
         {
           "type": "Jugador",
@@ -5446,7 +5441,7 @@
         {
           "type": "Camera",
           "enabled": true,
-          "mode": "follow",
+          "mode": "orbit",
           "target": "Jugador",
           "offset": [
             0,
@@ -5461,12 +5456,13 @@
           "smoothing": 6,
           "fov": 55,
           "priority": 10,
-          "distance": 6,
-          "yaw": 0,
-          "pitch": 20,
+          "distance": 11.56,
+          "yaw": 180,
+          "pitch": 30.1,
           "minDistance": 0.8,
           "collisionRadius": 0.3,
           "avoidCollisions": true,
+          "userOrbit": true,
           "orthographic": false
         }
       ]

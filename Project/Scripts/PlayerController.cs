@@ -6,7 +6,8 @@ public class PlayerController : ScriptBehaviour
     public float AttackRange = 2.6f;
     public float AttackArcDot = 0.15f;
 
-    Rigidbody _rb;
+    CharacterMotor _motor;
+    int _jumps;
     AnimPlayer _anim;
     float _cooldown;
     float _attackLock;
@@ -14,34 +15,23 @@ public class PlayerController : ScriptBehaviour
 
     public override void Start()
     {
-        _rb = GetComponent<Rigidbody>();
+        _motor = GetComponent<CharacterMotor>() ?? Entity.AddComponent(new CharacterMotor());
+        _motor.JumpForce = MathF.Sqrt(2f * _motor.Gravity * JumpHeight);
+        _jumps = _motor.JumpCount;
         _anim = GetComponent<AnimPlayer>();
         _spawn = Position;
     }
 
     public override void Update(float dt)
     {
-        if (_rb == null) return;
+        if (_motor == null) return;
         _cooldown -= dt;
         _attackLock -= dt;
 
-        var move = Input.GetVector("move_x", "move_y");
-        var dir = new Vector3(-move.X, 0, move.Y);
-        if (dir.LengthSquared() > 0.0001f)
+        _motor.MoveSpeed = Speed * (_attackLock > 0f ? 0.25f : 1f);
+        if (_motor.JumpCount != _jumps)
         {
-            dir = Vector3.Normalize(dir);
-            if (dir.LengthSquared() > 0.01f)
-            {
-                var look = Quaternion.CreateFromYawPitchRoll(MathF.Atan2(dir.X, dir.Z), 0, 0);
-                Entity.Rotation = Quaternion.Slerp(Entity.Rotation, look, 1f - MathF.Exp(-14f * dt));
-            }
-        }
-
-        float controlScale = _attackLock > 0f ? 0.25f : 1f;
-        _rb.Velocity = new Vector3(dir.X * Speed * controlScale, _rb.Velocity.Y, dir.Z * Speed * controlScale);
-
-        if (Input.WasPressed("jump") && _rb.Jump(JumpHeight))
-        {
+            _jumps = _motor.JumpCount;
             Particles.Burst("dust", Position, null, 0.8f);
         }
 
@@ -79,7 +69,6 @@ public class PlayerController : ScriptBehaviour
 
     void ResetPlayer()
     {
-        Position = _spawn;
-        if (_rb != null) _rb.Velocity = Vector3.Zero;
+        _motor?.Teleport(_spawn);
     }
 }

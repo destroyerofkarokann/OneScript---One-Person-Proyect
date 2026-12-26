@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using OneScript.Gameplay;
 using Raylib_cs;
 
 namespace OneScript.Core;
@@ -24,7 +25,13 @@ public sealed class CameraComponent : Component
     public float CollisionRadius = 0.3f;
     public bool AvoidCollisions = true;
     public bool Orthographic;
+    public bool FollowRotation = true;
+    public bool UserOrbit;
+    public float LookSpeed = 1f;
 
+    public float Glide;
+
+    internal Vector3 SmoothedLook;
     internal Vector3 SmoothedPosition;
     internal bool HasState;
 
@@ -44,6 +51,9 @@ public sealed class CameraComponent : Component
         w.WriteNumber("collisionRadius", CollisionRadius);
         w.WriteBoolean("avoidCollisions", AvoidCollisions);
         w.WriteBoolean("orthographic", Orthographic);
+        w.WriteBoolean("followRotation", FollowRotation);
+        w.WriteBoolean("userOrbit", UserOrbit);
+        w.WriteNumber("lookSpeed", LookSpeed);
     }
 
     public override void Read(JsonElement d)
@@ -64,6 +74,9 @@ public sealed class CameraComponent : Component
         CollisionRadius = d.Num("collisionRadius", CollisionRadius);
         AvoidCollisions = d.Flag("avoidCollisions", AvoidCollisions);
         Orthographic = d.Flag("orthographic", Orthographic);
+        FollowRotation = d.Flag("followRotation", FollowRotation);
+        UserOrbit = d.Flag("userOrbit", UserOrbit);
+        LookSpeed = Math.Clamp(d.Num("lookSpeed", LookSpeed), 0f, 20f);
         Enabled = d.Flag("enabled", Enabled);
         HasState = false;
     }
@@ -164,11 +177,18 @@ public sealed class CameraRig
         {
             case CameraMode.Follow:
                 look = target.WorldPosition + c.LookOffset;
-                desired = target.WorldPosition + Vector3.Transform(c.Offset, target.WorldRotation);
+                bool turn = c.FollowRotation && target.GetComponent<CharacterMotor>() is not { SteersByCamera: true };
+                desired = target.WorldPosition + (turn ? Vector3.Transform(c.Offset, target.WorldRotation) : c.Offset);
                 desired = Avoid(c, look, desired, target);
                 break;
             case CameraMode.Orbit:
                 look = target.WorldPosition + c.LookOffset;
+                if (c.UserOrbit && scene.Engine is { Simulating: true, Paused: false } engine)
+                {
+                    var drag = engine.Input.LookDelta * c.LookSpeed;
+                    c.Yaw = (c.Yaw - drag.X) % 360f;
+                    c.Pitch = Math.Clamp(c.Pitch + drag.Y, -30f, 80f);
+                }
                 float yaw = c.Yaw * MathUtil.Deg2Rad, pitch = c.Pitch * MathUtil.Deg2Rad;
                 var dir = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
                 desired = Avoid(c, look, look + dir * c.Distance, target);
@@ -176,7 +196,19 @@ public sealed class CameraRig
             default:
                 desired = self.WorldPosition;
                 look = desired + self.Forward;
-                c.HasState = false;
+                if (c.Glide > 0)
+                {
+                    if (!c.HasState)
+                    {
+                        c.SmoothedPosition = _base.Position;
+                        c.SmoothedLook = _base.Position + Vector3.Normalize(_base.Target - _base.Position);
+                    }
+                    float k = MathUtil.Damp(c.Glide, dt);
+                    var heading = Vector3.Lerp(c.SmoothedLook - c.SmoothedPosition, look - desired, k);
+                    desired = Vector3.Lerp(c.SmoothedPosition, desired, k);
+                    look = desired + (heading.LengthSquared() > 1e-6f ? Vector3.Normalize(heading) : self.Forward);
+                    c.SmoothedLook = look;
+                }
                 break;
         }
 

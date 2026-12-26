@@ -29,6 +29,33 @@ public abstract class Component
     public abstract void Read(JsonElement data);
 }
 
+public sealed class MissingComponent : Component
+{
+    readonly string _type;
+    readonly Dictionary<string, JsonElement> _data = new();
+
+    public MissingComponent(string type) => _type = type;
+
+    public override string TypeName => _type;
+
+    public override void Write(Utf8JsonWriter w)
+    {
+        foreach (var (key, value) in _data)
+        {
+            w.WritePropertyName(key);
+            value.WriteTo(w);
+        }
+    }
+
+    public override void Read(JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object) return;
+        Enabled = data.Flag("enabled", Enabled);
+        foreach (var p in data.EnumerateObject())
+            if (p.Name is not ("type" or "enabled")) _data[p.Name] = p.Value.Clone();
+    }
+}
+
 public static class ComponentFactory
 {
     static readonly Dictionary<string, Func<Component>> Factories = new(StringComparer.OrdinalIgnoreCase)
@@ -39,17 +66,26 @@ public static class ComponentFactory
         ["Rig"] = () => new UniversalRig(),
         ["RigBone"] = () => new RigBone(),
         ["Animator"] = () => new AnimPlayer(),
+        ["Rig18"] = () => new OneScript.Modeling.UniversalRig18(),
+        ["AnimatorRig18"] = () => new OneScript.Gameplay.AnimatorRig18(),
         ["Rigidbody"] = () => new OneScript.Physics.Rigidbody(),
         ["NavAgent"] = () => new OneScript.Navigation.NavAgent(),
         ["ParticleEmitter"] = () => new OneScript.Particles.ParticleEmitter(),
         ["AudioSource"] = () => new OneScript.Audio.AudioSource(),
         ["Terrain"] = () => new OneScript.World.TerrainComponent(),
         ["Scatter"] = () => new OneScript.World.ScatterComponent(),
+        ["CharacterMotor"] = () => new OneScript.Gameplay.CharacterMotor(),
+        ["Light"] = () => new LightComponent(),
+        ["BoxCollider"] = () => new Collider { Shape = ColliderShape.Box },
+        ["SphereCollider"] = () => new Collider { Shape = ColliderShape.Sphere },
+        ["CapsuleCollider"] = () => new Collider { Shape = ColliderShape.Capsule },
     };
 
     static readonly HashSet<string> Builtin = new(Factories.Keys, StringComparer.OrdinalIgnoreCase);
 
     public static bool IsBuiltin(string type) => Builtin.Contains(type);
+
+    public static bool Has(string type) => Factories.ContainsKey(type);
 
     public static IEnumerable<string> Types => Factories.Keys;
 

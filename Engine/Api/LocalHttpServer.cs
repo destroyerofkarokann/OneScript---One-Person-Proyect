@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
 using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -34,22 +34,13 @@ public sealed class ApiRequest
 
     public void Fail(Exception ex)
     {
-        var (status, message) = Map(ex);
-        if (status >= 500 && status != 501) Log.Exception($"API {Method} {Path}", ex);
-        else Log.Warn($"API {Method} {Path}: {message}");
-        Completion.TrySetResult(new ApiResponse(status, new { ok = false, status, error = message }));
+        var error = ApiError.From(ex);
+        if (error.Status == 500) Log.Exception($"API {Method} {Path}", ex);
+        else Log.Warn($"API {Method} {Path}: {error.Message}");
+        Completion.TrySetResult(ToResponse(error));
     }
 
-    static (int, string) Map(Exception ex) => ex switch
-    {
-        ApiException a => (a.Status, a.Message),
-        NotImplementedException => (501, ex.Message),
-        KeyNotFoundException or FileNotFoundException or DirectoryNotFoundException => (404, ex.Message),
-        UnauthorizedAccessException => (403, ex.Message),
-        JsonException => (400, "JSON invalido: " + ex.Message),
-        ArgumentException or FormatException or InvalidOperationException or InvalidDataException or InvalidCastException => (400, ex.Message),
-        _ => (500, $"{ex.GetType().Name}: {ex.Message}")
-    };
+    internal ApiResponse ToResponse(ApiError error) => new(error.Status, error.ToPayload(CommandCatalog.Find(Method, Path, Body)));
 }
 
 public sealed class LocalHttpServer : IEngineLayer, IDisposable
@@ -57,11 +48,11 @@ public sealed class LocalHttpServer : IEngineLayer, IDisposable
     const long MaxBody = 4 * 1024 * 1024;
     static readonly JsonSerializerOptions JsonOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    readonly ConcurrentQueue<ApiRequest> _queue = new();
     readonly HttpListener _http = new();
     readonly int _port;
     readonly Func<Engine, ApiRouter> _routerFactory;
     ApiRouter? _router;
+    MainThreadDispatcher? _dispatcher;
     bool _running;
 
     public LocalHttpServer(int port, Func<Engine, ApiRouter> routerFactory)
@@ -72,11 +63,11 @@ public sealed class LocalHttpServer : IEngineLayer, IDisposable
 
     public int Port => _port;
     public bool Running => _running;
-    public double BudgetMs = 4;
 
     public void OnAttach(Engine engine)
     {
         _router = _routerFactory(engine);
+        _dispatcher = engine.Dispatcher;
         Start();
     }
 
@@ -119,7 +110,8 @@ public sealed class LocalHttpServer : IEngineLayer, IDisposable
         }
         catch (Exception ex)
         {
-            response = new ApiResponse(500, new { ok = false, status = 500, error = ex.Message });
+            var error = ApiError.From(ex);
+            response = new ApiResponse(error.Status, error.ToPayload(null));
         }
 
         try
@@ -140,7 +132,12 @@ public sealed class LocalHttpServer : IEngineLayer, IDisposable
 
     async Task<ApiResponse> Process(HttpListenerRequest req)
     {
-        static ApiResponse Error(int status, string message) => new(status, new { ok = false, status, error = message });
+        string path = "/" + (req.Url?.AbsolutePath ?? "/").Trim('/').ToLowerInvariant();
+        ApiResponse Error(int status, string message)
+        {
+            var error = ApiError.From(new ApiException(status, message));
+            return new ApiResponse(status, error.ToPayload(CommandCatalog.Find(req.HttpMethod, path, default)));
+        }
 
         if (req.Headers["Origin"] != null) return Error(403, "Peticiones desde navegador no permitidas");
         if (req.ContentLength64 > MaxBody) return Error(413, "Cuerpo demasiado grande");
@@ -171,32 +168,53 @@ public sealed class LocalHttpServer : IEngineLayer, IDisposable
         var request = new ApiRequest
         {
             Method = req.HttpMethod,
-            Path = "/" + (req.Url?.AbsolutePath ?? "/").Trim('/').ToLowerInvariant(),
+            Path = path,
             Query = req.QueryString,
             Body = body
         };
-        _queue.Enqueue(request);
+        if (_router is not { } router || _dispatcher is not { } dispatcher || !_running) return Error(503, "Motor cerrandose");
+
+        var clock = Stopwatch.StartNew();
         try
         {
-            return await request.Completion.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            int timeout = TimeoutFor(request, dispatcher.DefaultTimeoutMs);
+            await dispatcher.InvokeAsync(() =>
+            {
+                try { router.Handle(request); }
+                catch (Exception ex) { request.Fail(ex); }
+            }, timeout);
+            var left = TimeSpan.FromMilliseconds(Math.Max(1, timeout - clock.ElapsedMilliseconds));
+            try
+            {
+                var response = await request.Completion.Task.WaitAsync(left);
+                if (request.Method == "POST" && response.Status < 400)
+                    Log.Write(LogLevel.Mcp, $"{request.Path} {request.Body.Str("action")} ({clock.ElapsedMilliseconds} ms)");
+                return response;
+            }
+
+            catch (TimeoutException) { throw new DispatchTimeoutException(timeout, true); }
         }
-        catch (TimeoutException)
+        catch (Exception ex)
         {
-            return Error(504, "El motor no respondio a tiempo");
+            var error = ApiError.From(ex);
+            Log.Warn($"API {request.Method} {request.Path}: {error.Message}");
+            return request.ToResponse(error);
         }
     }
 
-    public void OnFrameBegin(float dt)
+    static int TimeoutFor(ApiRequest r, int fallback)
     {
-        if (_router == null) return;
-        var sw = Stopwatch.StartNew();
-        while (_queue.TryDequeue(out var req))
+        int value = fallback;
+        if (r.Q("timeoutMs") is { Length: > 0 } text)
         {
-            try { _router.Handle(req); }
-            catch (Exception ex) { req.Fail(ex); }
-            if (sw.Elapsed.TotalMilliseconds > BudgetMs) break;
+            if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)) throw JsonUtil.Bad("timeoutMs", "entero entre 50 y 120000");
         }
+        else value = r.Body.Int("timeoutMs", fallback);
+        if (value is < 50 or > 120000) throw JsonUtil.Bad("timeoutMs", "entero entre 50 y 120000");
+        return value;
     }
+
+    public void OnFrameBegin(float dt) => _router?.ArmCaptures();
 
     public void OnPostDraw() => _router?.FlushCaptures();
 
@@ -207,7 +225,7 @@ public sealed class LocalHttpServer : IEngineLayer, IDisposable
         if (!_running) return;
         _running = false;
         try { _http.Stop(); _http.Close(); } catch { }
-        while (_queue.TryDequeue(out var req)) req.Fail(new ApiException(503, "Motor cerrandose"));
+        _dispatcher?.CancelAll(new ApiException(503, "Motor cerrandose"));
         _router?.FailCaptures();
     }
 }

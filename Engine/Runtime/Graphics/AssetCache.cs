@@ -1,8 +1,17 @@
 using System.Numerics;
+using OneScript.Audio;
 using OneScript.Core;
+using OneScript.Modeling;
+using OneScript.Procedural;
 using Raylib_cs;
 
 namespace OneScript.Graphics;
+
+public interface IMeshDeformer
+{
+    void Prepare(ModelAsset asset);
+    void Deform(ModelAsset asset);
+}
 
 public sealed class ModelAsset
 {
@@ -15,6 +24,8 @@ public sealed class ModelAsset
     public int MeshCount => Model.MeshCount;
     public Mesh[]? OutlineMeshes { get; internal set; }
     internal bool OutlineTried;
+    internal bool SharedOutline;
+    public RigBody? Rig { get; internal init; }
 }
 
 public sealed class TextureAsset
@@ -44,6 +55,7 @@ public sealed class AssetCache : IDisposable
     readonly Dictionary<string, TextureAsset> _textures = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, SoundAsset> _sounds = new(StringComparer.OrdinalIgnoreCase);
     Shader? _shader;
+    int _rigSerial;
     bool _dirty;
 
     public AssetCache(ProjectPaths paths) => _paths = paths;
@@ -66,14 +78,35 @@ public sealed class AssetCache : IDisposable
     public ModelAsset AcquireModel(string source)
     {
         string key = KeyFor(source);
-        if (!_models.TryGetValue(key, out var asset))
+        bool rig = RigSpec.IsSpec(key);
+        string slot = rig ? $"{key}#{++_rigSerial}" : key;
+        if (!_models.TryGetValue(slot, out var asset))
         {
-            asset = key.StartsWith(PrimitivePrefix) ? CreatePrimitive(key) : LoadModelFile(key);
+            asset = rig ? CreateRig(key) : key.StartsWith(PrimitivePrefix) ? CreatePrimitive(key) : IsForma(key) ? CreateForma(key) : LoadModelFile(key);
             if (_shader is { } s) ApplyShader(asset.Model, s);
-            _models[key] = asset;
+            _models[slot] = asset;
         }
         asset.RefCount++;
         return asset;
+    }
+
+    static bool IsForma(string source) => source.StartsWith(FormaParser.Prefix, StringComparison.OrdinalIgnoreCase);
+
+    static ModelAsset CreateForma(string key)
+    {
+        var model = Forma.Parse(key[FormaParser.Prefix.Length..]).Build().ToModel();
+        return new ModelAsset { Key = key, Model = model, Bounds = Raylib.GetModelBoundingBox(model) };
+    }
+
+    static unsafe ModelAsset CreateRig(string key)
+    {
+        var body = RigBody.Get(RigSpec.Parse(key));
+        var model = Raylib.LoadModelFromMesh(body.ToMesh());
+        return new ModelAsset
+        {
+            Key = key, Model = model, Bounds = Raylib.GetModelBoundingBox(model), Rig = body,
+            OutlineMeshes = new[] { model.Meshes[0] }, OutlineTried = true, SharedOutline = true
+        };
     }
 
     public bool EnsureOutline(ModelAsset asset)
@@ -90,7 +123,7 @@ public sealed class AssetCache : IDisposable
     public bool Reload(string source)
     {
         string key = KeyFor(source);
-        if (!_models.TryGetValue(key, out var asset) || asset.Builtin) return false;
+        if (!_models.TryGetValue(key, out var asset) || asset.Builtin || IsForma(key)) return false;
         var fresh = LoadModelFile(key);
         if (_shader is { } s) ApplyShader(fresh.Model, s);
         UnloadModel(asset.Model);
@@ -111,19 +144,48 @@ public sealed class AssetCache : IDisposable
 
     public TextureAsset AcquireTexture(string path)
     {
+        if (TextureSpec.IsSpec(path)) return AcquireGenerated(TextureSpec.Parse(path));
         string full = _paths.Resolve(path, TextureExtensions);
         string key = _paths.Relative(full);
         if (!_textures.TryGetValue(key, out var asset))
         {
-            if (!File.Exists(full)) throw new FileNotFoundException($"No existe {key}");
-            var tex = Raylib.LoadTexture(full);
-            if (tex.Id == 0) throw new InvalidDataException($"No se pudo cargar la textura {key}");
-            Raylib.GenTextureMipmaps(ref tex);
-            Raylib.SetTextureFilter(tex, TextureFilter.Trilinear);
-            _textures[key] = asset = new TextureAsset { Key = key, Texture = tex };
+            _textures[key] = asset = new TextureAsset { Key = key, Texture = LoadTextureFile(full, key) };
         }
         asset.RefCount++;
         return asset;
+    }
+
+    static Texture2D LoadTextureFile(string full, string key)
+    {
+        if (!File.Exists(full)) throw new FileNotFoundException($"No existe {key}");
+        var tex = Raylib.LoadTexture(full);
+        if (tex.Id == 0) throw new InvalidDataException($"No se pudo cargar la textura {key}");
+        Raylib.GenTextureMipmaps(ref tex);
+        Raylib.SetTextureFilter(tex, TextureFilter.Trilinear);
+        return tex;
+    }
+
+    TextureAsset AcquireGenerated(TextureSpec spec)
+    {
+        string key = spec.ToString();
+        if (!_textures.TryGetValue(key, out var asset))
+        {
+            var map = TextureGen.Generate(spec);
+            _textures[key] = asset = new TextureAsset { Key = key, Texture = TextureGen.Upload(map.Pixels, map.Size, map.Size) };
+        }
+        asset.RefCount++;
+        return asset;
+    }
+
+    public bool ReloadTexture(string path)
+    {
+        string full = _paths.Resolve(path, TextureExtensions);
+        string key = _paths.Relative(full);
+        if (!_textures.TryGetValue(key, out var asset)) return false;
+        var fresh = LoadTextureFile(full, key);
+        Raylib.UnloadTexture(asset.Texture);
+        asset.Texture = fresh;
+        return true;
     }
 
     public void Release(TextureAsset? asset)
@@ -135,6 +197,7 @@ public sealed class AssetCache : IDisposable
     public SoundAsset AcquireSound(string path)
     {
         if (!Raylib.IsAudioDeviceReady()) throw new InvalidOperationException("El dispositivo de audio no esta iniciado");
+        if (SynthSpec.IsSpec(path)) return AcquireSynth(SynthSpec.Parse(path));
         string full = _paths.Resolve(path, SoundExtensions);
         string key = _paths.Relative(full);
         if (!_sounds.TryGetValue(key, out var asset))
@@ -143,6 +206,32 @@ public sealed class AssetCache : IDisposable
             var snd = Raylib.LoadSound(full);
             if (snd.FrameCount == 0) throw new InvalidDataException($"No se pudo cargar el audio {key}");
             _sounds[key] = asset = new SoundAsset { Key = key, Sound = snd };
+        }
+        asset.RefCount++;
+        return asset;
+    }
+
+    public SoundAsset? LoadedSound(string path) =>
+        _sounds.GetValueOrDefault(_paths.Relative(_paths.Resolve(path, SoundExtensions)));
+
+    public void ReloadSound(SoundAsset asset)
+    {
+        var fresh = Raylib.LoadSound(_paths.Resolve(asset.Key, SoundExtensions));
+        if (fresh.FrameCount == 0) throw new InvalidDataException($"No se pudo cargar el audio {asset.Key}");
+        Raylib.UnloadSound(asset.Sound);
+        asset.Sound = fresh;
+    }
+
+    SoundAsset AcquireSynth(SynthSpec spec)
+    {
+        string key = spec.ToString();
+        if (!_sounds.TryGetValue(key, out var asset))
+        {
+            var wave = Raylib.LoadWaveFromMemory(".wav", AudioSynth.Wav(spec));
+            if (wave.SampleCount == 0) throw new InvalidDataException($"No se pudo sintetizar {key}");
+            var sound = Raylib.LoadSoundFromWave(wave);
+            Raylib.UnloadWave(wave);
+            _sounds[key] = asset = new SoundAsset { Key = key, Sound = sound };
         }
         asset.RefCount++;
         return asset;
@@ -157,6 +246,8 @@ public sealed class AssetCache : IDisposable
     public string KeyFor(string source)
     {
         string s = source.Trim();
+        if (RigSpec.IsSpec(s)) return RigSpec.Parse(s).ToString();
+        if (IsForma(s)) return FormaParser.Prefix + s[FormaParser.Prefix.Length..].Trim();
         if (s.StartsWith(PrimitivePrefix, StringComparison.OrdinalIgnoreCase))
         {
             string name = s[PrimitivePrefix.Length..].ToLowerInvariant();
@@ -174,7 +265,7 @@ public sealed class AssetCache : IDisposable
         foreach (var key in _models.Where(p => p.Value.RefCount == 0 && !p.Value.Builtin).Select(p => p.Key).ToArray())
         {
             UnloadModel(_models[key].Model);
-            OutlineMesh.Unload(_models[key].OutlineMeshes);
+            if (!_models[key].SharedOutline) OutlineMesh.Unload(_models[key].OutlineMeshes);
             _models.Remove(key);
         }
         foreach (var key in _textures.Where(p => p.Value.RefCount == 0).Select(p => p.Key).ToArray())
@@ -265,7 +356,7 @@ public sealed class AssetCache : IDisposable
         foreach (var m in _models.Values)
         {
             UnloadModel(m.Model);
-            OutlineMesh.Unload(m.OutlineMeshes);
+            if (!m.SharedOutline) OutlineMesh.Unload(m.OutlineMeshes);
         }
         foreach (var t in _textures.Values) Raylib.UnloadTexture(t.Texture);
         foreach (var s in _sounds.Values) Raylib.UnloadSound(s.Sound);

@@ -83,7 +83,7 @@ public sealed class Entity
             if (Matrix4x4.Decompose(local, out var s, out var r, out var t))
             {
                 Scale = s;
-                Rotation = r;
+                Rotation = Quaternion.Normalize(r);
                 Position = t;
             }
         }
@@ -132,7 +132,22 @@ public sealed class Entity
         return true;
     }
 
+    internal int IndexOfChild(Entity child) => _children.IndexOf(child);
+
+    internal void MoveChild(Entity child, int index)
+    {
+        if (!_children.Remove(child)) return;
+        _children.Insert(Math.Clamp(index, 0, _children.Count), child);
+    }
+
+    internal void MoveComponent(Component component, int index)
+    {
+        if (!_components.Remove(component)) return;
+        _components.Insert(Math.Clamp(index, 0, _components.Count), component);
+    }
+
     internal void DetachAllComponents()
+
     {
         for (int i = _components.Count - 1; i >= 0; i--) RemoveComponent(_components[i]);
     }

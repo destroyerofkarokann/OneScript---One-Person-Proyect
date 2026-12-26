@@ -81,6 +81,14 @@ public sealed class AudioEngine : IDisposable
         return c;
     }
 
+    public void Reload(string path)
+    {
+        if (!Available || _assets.LoadedSound(path) is not { } asset) return;
+        for (int i = 0; i < MaxVoices; i++)
+            if (_voices[i].Active && ReferenceEquals(_voices[i].Clip, asset)) Release(ref _voices[i]);
+        _assets.ReloadSound(asset);
+    }
+
     public void Preload(string path)
     {
         if (Available) Clip(path);

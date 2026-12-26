@@ -78,7 +78,10 @@ public static class JsonUtil
     {
         if (!e.Has(key, out var v)) return def;
         if (v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 4)
-            return Quaternion.Normalize(new Quaternion(F(v[0], key), F(v[1], key), F(v[2], key), F(v[3], key)));
+        {
+            var q = new Quaternion(F(v[0], key), F(v[1], key), F(v[2], key), F(v[3], key));
+            return MathF.Abs(q.LengthSquared() - 1f) < 1e-5f ? q : Quaternion.Normalize(q);
+        }
         return MathUtil.FromEuler(v.ToVec3(key));
     }
 

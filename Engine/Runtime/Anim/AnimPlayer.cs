@@ -251,31 +251,39 @@ public sealed class AnimPlayer : Component
 
     void Fire(AnimClip clip, AnimEvent ev)
     {
-        var engine = Entity.Scene.Engine;
         _args.Entity = Entity;
         _args.Event = ev;
         _args.Clip = clip.Name;
+        float freeze = Dispatch(Entity.Scene.Engine, _args);
+        if (freeze > 0) Freeze(freeze);
+    }
+
+    internal static float Dispatch(Engine? engine, AnimEventArgs args)
+    {
+        var ev = args.Event;
+        float freeze = 0;
         switch (ev.Type)
         {
             case AnimEventType.HitStop:
                 if (ev.Global && engine != null) engine.HitStop(ev.Duration);
-                else Freeze(ev.Duration);
-                engine?.Events.Emit("anim:hitStop", _args);
+                else freeze = ev.Duration;
+                engine?.Events.Emit("anim:hitStop", args);
                 break;
             case AnimEventType.CameraShake:
                 engine?.Cameras.Shake(ev.Intensity, ev.Duration);
-                engine?.Events.Emit("anim:cameraShake", _args);
+                engine?.Events.Emit("anim:cameraShake", args);
                 break;
             case AnimEventType.Particles:
-                engine?.Events.Emit("anim:particles", _args);
+                engine?.Events.Emit("anim:particles", args);
                 break;
             case AnimEventType.Sound:
-                engine?.Events.Emit("anim:sound", _args);
+                engine?.Events.Emit("anim:sound", args);
                 break;
             default:
-                engine?.Events.Emit(ev.Name, _args);
+                engine?.Events.Emit(ev.Name, args);
                 break;
         }
+        return freeze;
     }
 
     public override void Write(Utf8JsonWriter w)

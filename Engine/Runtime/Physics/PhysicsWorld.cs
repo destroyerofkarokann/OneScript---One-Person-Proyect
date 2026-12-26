@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using OneScript.Core;
+using OneScript.Gameplay;
 using Raylib_cs;
 
 namespace OneScript.Physics;
@@ -83,7 +84,7 @@ public sealed class Rigidbody : Component
     }
 }
 
-public sealed class PhysicsWorld
+public sealed partial class PhysicsWorld
 {
     struct Body
     {
@@ -91,10 +92,9 @@ public sealed class PhysicsWorld
         public Collider Collider;
         public Rigidbody? Rb;
         public BoundingBox Bounds;
-        public bool Sphere;
+        public ShapeData Shape;
         public bool Trigger;
         public bool HasBody;
-        public float Radius;
     }
 
     sealed class MinX : IComparer<Body>
@@ -137,6 +137,7 @@ public sealed class PhysicsWorld
         _triggersPrev.Clear();
         _contacts.Clear();
         _contactsPrev.Clear();
+        _characterHits.Clear();
         Array.Clear(_bodies);
     }
 
@@ -150,6 +151,7 @@ public sealed class PhysicsWorld
         (_contacts, _contactsPrev) = (_contactsPrev, _contacts);
         _triggers.Clear();
         _contacts.Clear();
+        FlushCharacterHits();
 
         for (int i = 0; i < _count; i++)
         {
@@ -176,6 +178,7 @@ public sealed class PhysicsWorld
             var rb = e.GetComponent<Rigidbody>();
             bool dynamic = rb is { Enabled: true, IsKinematic: false };
             var bounds = c.WorldBounds;
+            var shape = ShapeData.From(c);
 
             if (dynamic)
             {
@@ -192,6 +195,7 @@ public sealed class PhysicsWorld
                 if (delta != Vector3.Zero)
                 {
                     MoveWorld(e, delta);
+                    shape.Move(delta);
                     bounds = new BoundingBox(bounds.Min + delta, bounds.Max + delta);
                 }
                 if (bounds.Max.Y < KillY)
@@ -208,10 +212,9 @@ public sealed class PhysicsWorld
             b.Collider = c;
             b.Rb = dynamic ? rb : null;
             b.Bounds = bounds;
-            b.Sphere = c.Shape == ColliderShape.Sphere;
+            b.Shape = shape;
             b.Trigger = c.IsTrigger;
-            b.HasBody = rb is { Enabled: true };
-            b.Radius = b.Sphere ? (bounds.Max.X - bounds.Min.X) * 0.5f : 0f;
+            b.HasBody = rb is { Enabled: true } || e.GetComponent<CharacterMotor>() is { Enabled: true };
         }
     }
 
@@ -246,12 +249,14 @@ public sealed class PhysicsWorld
         {
             var corr = normal * (depth * invA / total);
             MoveWorld(a.Entity, corr);
+            a.Shape.Move(corr);
             a.Bounds = new BoundingBox(a.Bounds.Min + corr, a.Bounds.Max + corr);
         }
         if (invB > 0)
         {
             var corr = -normal * (depth * invB / total);
             MoveWorld(b.Entity, corr);
+            b.Shape.Move(corr);
             b.Bounds = new BoundingBox(b.Bounds.Min + corr, b.Bounds.Max + corr);
         }
 
@@ -295,6 +300,7 @@ public sealed class PhysicsWorld
             if (!Ground.TryGetHeight(center.X, center.Z, out float h) || b.Bounds.Min.Y >= h) continue;
             var corr = new Vector3(0, h - b.Bounds.Min.Y, 0);
             MoveWorld(b.Entity, corr);
+            b.Shape.Move(corr);
             b.Bounds = new BoundingBox(b.Bounds.Min + corr, b.Bounds.Max + corr);
             if (b.Rb.Velocity.Y < 0) b.Rb.Velocity.Y = b.Rb.Velocity.Y < -1.5f ? -b.Rb.Velocity.Y * b.Rb.Bounciness : 0f;
             b.Rb.Grounded = true;
@@ -355,34 +361,10 @@ public sealed class PhysicsWorld
 
     static bool Penetration(in Body a, in Body b, out Vector3 normal, out float depth)
     {
+        if (a.Shape.Round || b.Shape.Round) return ShapeData.Penetration(a.Shape, b.Shape, out normal, out depth);
+
         var ca = (a.Bounds.Min + a.Bounds.Max) * 0.5f;
         var cb = (b.Bounds.Min + b.Bounds.Max) * 0.5f;
-
-        if (a.Sphere && b.Sphere)
-        {
-            var d = ca - cb;
-            float dist = d.Length();
-            depth = a.Radius + b.Radius - dist;
-            normal = dist > 1e-5f ? d / dist : Vector3.UnitY;
-            return true;
-        }
-        if (a.Sphere != b.Sphere)
-        {
-            bool aSphere = a.Sphere;
-            var sc = aSphere ? ca : cb;
-            float r = aSphere ? a.Radius : b.Radius;
-            var box = aSphere ? b.Bounds : a.Bounds;
-            var closest = Vector3.Clamp(sc, box.Min, box.Max);
-            var d = sc - closest;
-            float dist = d.Length();
-            if (dist > 1e-5f)
-            {
-                depth = r - dist;
-                normal = d / dist;
-                if (!aSphere) normal = -normal;
-                return true;
-            }
-        }
 
         float ox = MathF.Min(a.Bounds.Max.X, b.Bounds.Max.X) - MathF.Max(a.Bounds.Min.X, b.Bounds.Min.X);
         float oy = MathF.Min(a.Bounds.Max.Y, b.Bounds.Max.Y) - MathF.Max(a.Bounds.Min.Y, b.Bounds.Min.Y);
@@ -424,7 +406,9 @@ public sealed class PhysicsWorld
             float limit = any ? hit.Distance : maxDistance;
             if (MarchGround(origin, dir, limit, out float t))
             {
-                hit = new RaycastHit { Entity = null!, Distance = t, Point = origin + dir * t };
+                var p = origin + dir * t;
+                var normal = Ground.TryGetHeight(p.X, p.Z, out float h) ? GroundNormalAt(p.X, p.Z, h) : Vector3.UnitY;
+                hit = new RaycastHit { Entity = null!, Distance = t, Point = p, Normal = normal };
                 return true;
             }
         }

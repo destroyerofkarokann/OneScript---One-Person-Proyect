@@ -80,6 +80,8 @@ public sealed class Engine : IDisposable
         Renderer.AddHook(RenderStage.RuntimeUI, Canvas.Draw);
         Renderer.AddHook(RenderStage.RuntimeUI, _ => Input.DrawTouchControls());
 
+        PlayMode = new PlayModeManager(this);
+
         Scene.EntityDestroyed += e =>
         {
             Events.RemoveOwner(e);
@@ -115,13 +117,21 @@ public sealed class Engine : IDisposable
     public ParticleSystem Particles { get; }
     public AudioEngine Audio { get; }
     public RuntimeCanvas Canvas { get; }
+    public PlayModeManager PlayMode { get; }
 
     float _hitStop;
     public float HitStopRemaining => _hitStop;
 
     public void HitStop(float seconds) => _hitStop = MathF.Max(_hitStop, Math.Clamp(seconds, 0f, 1f));
 
+    internal void ClearHitStop() => _hitStop = 0;
+
+    public MainThreadDispatcher Dispatcher { get; } = new();
+
     public bool Simulating { get; private set; }
+    public bool Paused { get; private set; }
+    public string PlayState => !Simulating ? "Edit" : Paused ? "Pause" : "Play";
+    int _stepFrames;
     public float TimeScale = 1f;
     public double Time { get; private set; }
     public long FrameCount { get; private set; }
@@ -146,6 +156,8 @@ public sealed class Engine : IDisposable
     {
         if (on == Simulating) return;
         Simulating = on;
+        Paused = false;
+        _stepFrames = 0;
         _accumulator = 0;
         Physics.Reset();
         if (on) Scene.ResetStarted();
@@ -155,6 +167,23 @@ public sealed class Engine : IDisposable
             Input.CursorLocked = false;
         }
         Log.Info(on ? "Simulacion iniciada" : "Simulacion detenida");
+    }
+
+    public void SetPaused(bool paused)
+    {
+        if (!Simulating) throw new InvalidOperationException("Solo se puede pausar durante Play");
+        if (paused == Paused) return;
+        Paused = paused;
+        _stepFrames = 0;
+        _accumulator = 0;
+        if (paused) Input.CursorLocked = false;
+        Log.Info(paused ? "Simulacion en pausa" : "Simulacion reanudada");
+    }
+
+    public void StepFrames(int frames)
+    {
+        if (!Simulating || !Paused) throw new InvalidOperationException("step requiere Play en pausa");
+        _stepFrames += Math.Clamp(frames, 1, 600);
     }
 
     public void Run()
@@ -172,6 +201,7 @@ public sealed class Engine : IDisposable
 
         var rect = ViewportRect ?? new Rectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
         Input.Update(rect, new Vector2(ViewWidth, ViewHeight));
+        Dispatcher.Pump();
 
         for (int i = 0; i < _layers.Count; i++)
         {
@@ -188,10 +218,20 @@ public sealed class Engine : IDisposable
 
         Canvas.Update(new Vector2(ViewWidth, ViewHeight));
 
-        if (!Simulating) Scene.UpdateEditMode(simDt);
-        else
+        if (Simulating && Paused)
         {
-            float scaled = simDt * TimeScale;
+            if (_stepFrames > 0)
+            {
+                _stepFrames--;
+                simDt = FixedDt;
+            }
+            else simDt = 0;
+        }
+
+        if (!Simulating) Scene.UpdateEditMode(simDt);
+        else if (simDt > 0)
+        {
+            float scaled = Paused ? FixedDt : simDt * TimeScale;
             Time += scaled;
             _accumulator += scaled;
             int steps = 0;
@@ -218,16 +258,14 @@ public sealed class Engine : IDisposable
 
         if (ViewportTarget is { } target)
         {
-            Raylib.BeginTextureMode(target);
-            Renderer.Render(Scene, Environment, CurrentCamera, target.Texture.Width, target.Texture.Height, dt, (float)Raylib.GetTime());
-            Raylib.EndTextureMode();
+            Renderer.Render(Scene, Environment, CurrentCamera, target, target.Texture.Width, target.Texture.Height, dt, (float)Raylib.GetTime());
             Raylib.BeginDrawing();
             Raylib.ClearBackground(new Color(18, 19, 23, 255));
         }
         else
         {
             Raylib.BeginDrawing();
-            Renderer.Render(Scene, Environment, CurrentCamera, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), dt, (float)Raylib.GetTime());
+            Renderer.Render(Scene, Environment, CurrentCamera, null, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), dt, (float)Raylib.GetTime());
         }
 
         for (int i = 0; i < _layers.Count; i++)
@@ -255,6 +293,7 @@ public sealed class Engine : IDisposable
             try { _layers[i].OnShutdown(); }
             catch (Exception ex) { Log.Exception($"{_layers[i].GetType().Name}.OnShutdown", ex); }
         }
+        Dispatcher.CancelAll(new ObjectDisposedException(nameof(Engine), "Motor cerrandose"));
         Scene.Clear();
         Canvas.Clear();
         Audio.Dispose();
@@ -263,6 +302,7 @@ public sealed class Engine : IDisposable
         Particles.Dispose();
         Assets.Dispose();
         Audio.CloseDevice();
+        Renderer.Dispose();
         Shaders.Dispose();
         Raylib.CloseWindow();
     }

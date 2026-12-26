@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using OneScript.Core;
+using OneScript.Modeling;
 
 namespace OneScript.Anim;
 
@@ -42,7 +43,18 @@ public sealed class AnimClip
     public bool Loop { get; private set; }
     public float Speed { get; private set; } = 1f;
     public AnimTrack?[] Tracks { get; } = new AnimTrack?[RigLayout.BoneCount];
+    public AnimTrack?[] Tracks18 { get; } = new AnimTrack?[Rig18.BoneCount];
     public AnimEvent[] Events { get; private set; } = Array.Empty<AnimEvent>();
+
+    static Exception UnknownBone(string name) =>
+        new ArgumentException($"Hueso desconocido '{name}' (Rig18: {string.Join(", ", Rig18.Bones)}; Rig: {string.Join(", ", RigLayout.Bones)})");
+
+    void SetTrack(string name, Keyframe[] keys, bool hasPosition)
+    {
+        int bone = RigLayout.IndexOf(name), bone18 = Rig18.IndexOf(name);
+        if (bone >= 0) Tracks[bone] = new AnimTrack { Bone = bone, Keys = keys, HasPosition = hasPosition };
+        if (bone18 >= 0) Tracks18[bone18] = new AnimTrack { Bone = bone18, Keys = keys, HasPosition = hasPosition };
+    }
 
     public static AnimClip Parse(JsonElement j, string fallbackName = "clip")
     {
@@ -61,8 +73,7 @@ public sealed class AnimClip
             if (tracks.ValueKind != JsonValueKind.Object) throw JsonUtil.Bad("tracks", "un objeto { hueso: [keyframes] }");
             foreach (var t in tracks.EnumerateObject())
             {
-                int bone = RigLayout.IndexOf(t.Name);
-                if (bone < 0) throw new ArgumentException($"Hueso desconocido '{t.Name}' (usa {string.Join(", ", RigLayout.Bones)})");
+                if (RigLayout.IndexOf(t.Name) < 0 && Rig18.IndexOf(t.Name) < 0) throw UnknownBone(t.Name);
                 if (t.Value.ValueKind != JsonValueKind.Array || t.Value.GetArrayLength() == 0)
                     throw new ArgumentException($"La pista '{t.Name}' necesita al menos 1 keyframe");
                 bool hasPos = false;
@@ -77,7 +88,7 @@ public sealed class AnimClip
                         Ease = ParseEase(k.Str("ease", "linear"))
                     };
                 }).OrderBy(k => k.Time).ToArray();
-                clip.Tracks[bone] = new AnimTrack { Bone = bone, Keys = keys, HasPosition = hasPos };
+                clip.SetTrack(t.Name, keys, hasPos);
                 end = MathF.Max(end, keys[^1].Time);
             }
         }
@@ -108,27 +119,26 @@ public sealed class AnimClip
         if (steps.ValueKind != JsonValueKind.Array || steps.GetArrayLength() is 0 or > 64)
             throw new ArgumentException("'steps' debe tener entre 1 y 64 poses");
         var items = steps.EnumerateArray().ToArray();
-        var used = new HashSet<int>();
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in items)
             if (s.Has("pose", out var pose))
                 foreach (var p in pose.EnumerateObject())
                 {
-                    int b = RigLayout.IndexOf(p.Name);
-                    if (b < 0) throw new ArgumentException($"Hueso desconocido '{p.Name}'");
-                    used.Add(b);
+                    if (RigLayout.IndexOf(p.Name) < 0 && Rig18.IndexOf(p.Name) < 0) throw UnknownBone(p.Name);
+                    used.Add(p.Name);
                 }
 
-        var keys = used.ToDictionary(b => b, _ => new List<Keyframe> { new() { Time = 0, Rotation = Quaternion.Identity } });
+        var keys = used.ToDictionary(b => b, _ => new List<Keyframe> { new() { Time = 0, Rotation = Quaternion.Identity } }, StringComparer.OrdinalIgnoreCase);
         float t = 0;
         foreach (var s in items)
         {
             float duration = Math.Clamp(s.Num("duration", 0.1f), 0.01f, 10f);
             float hold = Math.Clamp(s.Num("hold", 0f), 0f, 10f);
             var ease = ParseEase(s.Str("ease", "cubic"));
-            var targets = new Dictionary<int, Quaternion>();
+            var targets = new Dictionary<string, Quaternion>(StringComparer.OrdinalIgnoreCase);
             if (s.Has("pose", out var pose))
                 foreach (var p in pose.EnumerateObject())
-                    targets[RigLayout.IndexOf(p.Name)] = MathUtil.FromEuler(p.Value.ToVec3(p.Name));
+                    targets[p.Name] = MathUtil.FromEuler(p.Value.ToVec3(p.Name));
             t += duration;
             foreach (var b in used)
                 keys[b].Add(new Keyframe { Time = t, Rotation = targets.GetValueOrDefault(b, Quaternion.Identity), Ease = ease });
@@ -147,7 +157,7 @@ public sealed class AnimClip
             }
         }
         foreach (var (b, list) in keys)
-            clip.Tracks[b] = new AnimTrack { Bone = b, Keys = list.ToArray() };
+            clip.SetTrack(b, list.ToArray(), false);
         return t;
     }
 

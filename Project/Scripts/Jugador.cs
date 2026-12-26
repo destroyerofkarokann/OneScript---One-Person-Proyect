@@ -7,13 +7,18 @@ public class Jugador : ScriptBehaviour
     float _hurt;
     float _cooldown;
     Vector3 _spawn;
-    Rigidbody _rb;
+    int _jumps;
+    CharacterMotor _motor;
     AnimPlayer _anim;
     Juego _game;
 
     public override void Start()
     {
-        _rb = GetComponent<Rigidbody>();
+        _motor = GetComponent<CharacterMotor>() ?? Entity.AddComponent(new CharacterMotor());
+        _motor.MoveSpeed = Speed;
+        _motor.JumpForce = MathF.Sqrt(2f * _motor.Gravity * JumpHeight);
+        _motor.UseInput = true;
+        _jumps = _motor.JumpCount;
         _anim = GetComponent<AnimPlayer>();
         _game = Find("Juego")?.GetComponent<Juego>();
         _spawn = Position;
@@ -22,34 +27,27 @@ public class Jugador : ScriptBehaviour
 
     public void ResetPlayer()
     {
-        Position = _spawn;
+        _motor?.Teleport(_spawn);
         Lives = MaxLives;
         _hurt = 0;
-        if (_rb != null) _rb.Velocity = Vector3.Zero;
     }
 
     public override void Update(float dt)
     {
-        if (_rb == null) return;
+        if (_motor == null) return;
         _hurt -= dt;
         _cooldown -= dt;
-        if (_game != null && _game.Over)
+        bool over = _game != null && _game.Over;
+        _motor.UseInput = !over;
+        if (over)
         {
-            _rb.Velocity = new Vector3(0, _rb.Velocity.Y, 0);
+            _motor.Move(Vector3.Zero);
             return;
         }
 
-        var move = Input.GetVector("move_x", "move_y");
-        var dir = new Vector3(-move.X, 0, move.Y);
-        if (_hurt < 0.85f) _rb.Velocity = new Vector3(dir.X * Speed, _rb.Velocity.Y, dir.Z * Speed);
-        if (dir.LengthSquared() > 0.01f)
+        if (_motor.JumpCount != _jumps)
         {
-            var look = Quaternion.CreateFromYawPitchRoll(MathF.Atan2(dir.X, dir.Z), 0, 0);
-            Entity.Rotation = Quaternion.Slerp(Entity.Rotation, look, 1f - MathF.Exp(-12f * dt));
-        }
-
-        if (Input.WasPressed("jump") && _rb.Jump(JumpHeight))
-        {
+            _jumps = _motor.JumpCount;
             Particles.Burst("dust", Position, null, 0.8f);
             Audio.Play("Audio/salto.wav", Position, 0.5f);
         }
@@ -96,7 +94,8 @@ public class Jugador : ScriptBehaviour
         var away = Position - other.WorldPosition;
         away.Y = 0;
         away = away.LengthSquared() > 1e-4f ? Vector3.Normalize(away) : -Entity.Forward;
-        _rb.Velocity = away * 11f + Vector3.UnitY * 7f;
+        _motor.Velocity = Vector3.Zero;
+        _motor.AddImpulse(away * 11f + Vector3.UnitY * 7f, 0.35f);
         Cameras.Shake(0.5f, 0.35f);
         Engine.HitStop(0.1f);
         Particles.Burst("hit", Position + Vector3.UnitY * 1.2f, null, 1.3f);

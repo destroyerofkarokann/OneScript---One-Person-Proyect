@@ -8,6 +8,7 @@ public sealed class MeshData
     public readonly List<Vector3> Positions = new();
     public readonly List<Vector3> Normals = new();
     public readonly List<Color> Colors = new();
+    public readonly List<Vector2> Uvs = new();
 
     public int VertexCount => Positions.Count;
     public int TriangleCount => Positions.Count / 3;
@@ -38,8 +39,9 @@ public sealed class MeshData
         }
     }
 
-    public void Add(Vector3 p, Vector3 n, Color c)
+    public void Add(Vector3 p, Vector3 n, Color c, Vector2 uv = default)
     {
+        Uvs.Add(uv);
         Positions.Add(p);
         Normals.Add(n);
         Colors.Add(c);
@@ -58,7 +60,7 @@ public sealed class MeshData
         {
             ((Vector3*)mesh.Vertices)[i] = Positions[i];
             ((Vector3*)mesh.Normals)[i] = Normals[i];
-            ((Vector2*)mesh.TexCoords)[i] = Vector2.Zero;
+            ((Vector2*)mesh.TexCoords)[i] = Uvs[i];
             ((Color*)mesh.Colors)[i] = Colors[i];
         }
         Raylib.UploadMesh(ref mesh, false);
