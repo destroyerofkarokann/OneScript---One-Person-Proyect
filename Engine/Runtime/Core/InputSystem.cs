@@ -135,6 +135,20 @@ public sealed class InputSystem
     public bool PointerDown { get; private set; }
     public bool PointerPressed { get; private set; }
     public bool PointerReleased { get; private set; }
+    public Vector2 MouseDelta { get; private set; }
+    bool _cursorLocked;
+
+    public bool CursorLocked
+    {
+        get => _cursorLocked;
+        set
+        {
+            if (value == _cursorLocked) return;
+            _cursorLocked = value;
+            if (value) Raylib.DisableCursor();
+            else Raylib.EnableCursor();
+        }
+    }
 
     void ReadPrimaryPointer(Rectangle viewport, Vector2 targetSize)
     {
@@ -256,6 +270,7 @@ public sealed class InputSystem
 
         ReadPointers(viewport, targetSize);
         ReadPrimaryPointer(viewport, targetSize);
+        MouseDelta = Enabled ? Raylib.GetMouseDelta() : Vector2.Zero;
         UpdateTouchControls();
 
         foreach (var s in _actions.Values)

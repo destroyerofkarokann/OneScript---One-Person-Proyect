@@ -149,7 +149,11 @@ public sealed class Engine : IDisposable
         _accumulator = 0;
         Physics.Reset();
         if (on) Scene.ResetStarted();
-        else Audio.StopAll();
+        else
+        {
+            Audio.StopAll();
+            Input.CursorLocked = false;
+        }
         Log.Info(on ? "Simulacion iniciada" : "Simulacion detenida");
     }
 
