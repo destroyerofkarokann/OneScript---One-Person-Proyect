@@ -1,0 +1,33 @@
+{
+  "deepseek": {
+    "editor": ["textarea", "[role='textbox']", "[contenteditable='true']"],
+    "enviar": ["[role='button'][aria-label*='send' i]", "button[type='submit']"],
+    "respuesta": [".ds-markdown", "[class*='markdown']"],
+    "pensamiento": [".ds-think-content", "[class*='think']"],
+    "generando": [".ds-loading", "button[aria-label*='stop' i]"]
+  },
+  "qwen": {
+    "editor": ["textarea.message-input-textarea", "textarea", "[role='textbox']"],
+    "enviar": ["button.send-button", "button[aria-label*='send' i]"],
+    "respuesta": [".response-message-content", "[class*='markdown']"],
+    "pensamiento": ["[class*='thinking']"],
+    "generando": ["button.stop-button", "button[aria-label*='stop' i]"]
+  },
+  "kimi": {
+    "editor": [".chat-input-editor", "[role='textbox']", "[contenteditable='true']", "textarea"],
+    "enviar": [".send-button-container", "button[aria-label*='send' i]"],
+    "respuesta": [".segment-assistant .segment-content-box", "[class*='markdown']"],
+    "pensamiento": [".thinking-container", "[class*='think']"],
+    "generando": ["button[aria-label*='stop' i]", "[class*='stop']"]
+  },
+  "gemini": {
+    "editor": [".ql-editor[contenteditable='true']", "[role='textbox'][contenteditable='true']", "textarea"],
+    "enviar": ["button[aria-label*='send' i]", "button[aria-label*='enviar' i]", "button.send-button"],
+    "respuesta": ["model-response message-content", "[class*='markdown']"],
+    "pensamiento": ["model-thoughts"],
+    "generando": ["button[aria-label*='stop' i]", "button[aria-label*='detener' i]"]
+  },
+  "limite": "daily limit|usage limit|limit (reached|exceeded)|reached.{0,25}(limit|quota)|out of (credits|messages)|too many requests|rate.?limit|quota|l[ií]mite (diario|de uso|alcanzado)|has alcanzado|请求过于频繁|已达上限|额度",
+  "ocupado": "server is busy|network error|something went wrong|try again later|temporarily unavailable|overloaded|error de red|int[eé]ntalo (de nuevo|m[aá]s tarde)|服务器繁忙|系统繁忙|请稍后再试",
+  "captcha": "iframe[src*='challenges.cloudflare.com'], iframe[src*='hcaptcha.com'], iframe[src*='recaptcha/api2/bframe'], .cf-turnstile, .h-captcha, [class*='captcha' i], [id*='captcha' i]"
+}

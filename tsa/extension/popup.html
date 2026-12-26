@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+body { width: 270px; margin: 0; padding: 14px; font: 14px system-ui; color: #1d1830; background: #fff; }
+h1 { font-size: 15px; margin: 0 0 4px; }
+p { margin: 0 0 12px; color: #5b5570; }
+.fila { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid #e6e2f0; }
+button { font: inherit; padding: 5px 10px; border: 1px solid #4b2a8c; border-radius: 6px; background: #fff; color: #4b2a8c; cursor: pointer; }
+button.si { background: #4b2a8c; color: #fff; }
+#aviso { margin: 10px 0 0; color: #a02020; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1a1626; color: #ece8f7; }
+  p { color: #aaa3bf; }
+  .fila { border-color: #352e4a; }
+  button { background: transparent; color: #c4aeff; border-color: #c4aeff; }
+  #aviso { color: #ff9a9a; }
+}
+</style>
+</head>
+<body>
+<h1>La Quimera T.S.A.</h1>
+<p id="enlace"></p>
+<div id="ias"></div>
+<p id="aviso" role="status"></p>
+<script src="popup.js"></script>
+</body>
+</html>

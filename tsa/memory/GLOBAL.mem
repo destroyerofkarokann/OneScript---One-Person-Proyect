@@ -1,0 +1,12 @@
+# GLOBAL.mem - Contrato maestro del proyecto
+- Proyecto: OneScript Engine (C# .NET 8, Raylib-cs 7, SharpGLTF, Roslyn).
+- Estructura: Engine/Runtime (juego), Engine/Editor (editor), Engine/Api (HTTP), onescript_mcp.py (MCP).
+- Contenido del juego: Project/Scenes, Project/Scripts, Project/Models, Project/Textures, Project/Audio.
+- No cambies firmas publicas sin avisar en tu [ESTADO_MEM].
+- Tono: tecnico, frio, directo al codigo y a los comandos. Cero relleno y cero elogios.
+- Codigo nuevo sin comentarios y con el estilo del archivo vecino.
+- Memoria: actualiza solo el .mem de tu modulo (maximo 45 lineas).
+- Bucle del motor sin asignaciones de memoria por cuadro.
+- Todo cambio en C# del motor se valida con [BUILD_CHECK: dotnet build OneScript.csproj].
+- Los scripts de Project/Scripts los compila el motor en vivo: revisalos con las herramientas MCP de onescript.
+- Unidades en metros, Y arriba, frente +Z.

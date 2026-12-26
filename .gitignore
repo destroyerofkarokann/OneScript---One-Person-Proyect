@@ -16,3 +16,9 @@ obj/
 __pycache__/
 *.pyc
 logs/
+tsa/datos/
+tsa/sesiones/
+tsa/SESSION_DUMP.md
+tsa/ESCALAR_OPUS.txt
+tsa/memory/*.mem
+!tsa/memory/GLOBAL.mem

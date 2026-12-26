@@ -1,0 +1,25 @@
+{
+  "niveles": {
+    "low": { "orden": "Respuesta breve: menos de 150 palabras fuera del bloque de etiquetas. Sin razonamiento largo." },
+    "medium": { "orden": "Explica solo decisiones y riesgos. Actualiza el .mem de tu modulo." },
+    "high": { "orden": "Audita arquitectura, rendimiento y casos borde antes de entregar." },
+    "max": { "orden": "Piensa a fondo. Consulta SEARCH_MEM antes de decidir, comprueba con capturas y corrige hasta que todo este verificado." }
+  },
+  "skills": {
+    "csharp_engine": {
+      "ias": ["deepseek"],
+      "palabras": ["c#", "script", "motor", "fisica", "física", "codigo", "código", "movimiento", "enemig", "jugador", "mod", "bepinex", "logica", "lógica", "bug", "error"],
+      "niveles": { "low": "csharp_engine/low.md", "medium": "csharp_engine/medium.md", "high": "csharp_engine/high.md", "max": "csharp_engine/max.md" }
+    },
+    "shaders_ui": {
+      "ias": ["qwen"],
+      "palabras": ["shader", "glsl", "luz", "cel", "interfaz", "ui", "menu", "menú", "hud", "agua", "cielo", "color"],
+      "niveles": { "low": "shaders_ui/low.md", "medium": "shaders_ui/medium.md", "high": "shaders_ui/high.md", "max": "shaders_ui/max.md" }
+    },
+    "assets_3d_2d": {
+      "ias": ["kimi", "gemini"],
+      "palabras": ["modelo", "3d", "2d", "textura", "sprite", "blender", "aseprite", "personaje", "escena", "isla", "espada", "sonido", "audio", "animacion", "animación"],
+      "niveles": { "low": "assets_3d_2d/low.md", "medium": "assets_3d_2d/medium.md", "high": "assets_3d_2d/high.md", "max": "assets_3d_2d/max.md" }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "onescript": { "activo": true, "command": "python", "args": ["onescript_mcp.py"] },
+    "blender": { "activo": false, "command": "uvx", "args": ["blender-mcp"] },
+    "aseprite": { "activo": false, "command": "", "args": [] },
+    "bfxr2": { "activo": false, "command": "", "args": [] }
+  }
+}

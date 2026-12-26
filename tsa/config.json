@@ -1,0 +1,19 @@
+{
+  "proyecto": "..",
+  "puerto": 8765,
+  "orden": ["kimi", "deepseek", "qwen", "gemini"],
+  "turnos_por_chat": 18,
+  "rondas_max": 6,
+  "seguimientos": 4,
+  "strikes": 3,
+  "enfriamiento_s": 180,
+  "sin_avance_s": 120,
+  "limite_turno_s": 600,
+  "max_caracteres": 24000,
+  "limite_compilar_s": 300,
+  "compilar_por_defecto": "dotnet build OneScript.csproj",
+  "confirmar_cambios": false,
+  "comandos_permitidos": ["dotnet build", "node --check"],
+  "extensiones_escritura": [".cs", ".json", ".glsl", ".vs", ".fs", ".vert", ".frag", ".txt", ".md", ".html", ".css", ".js", ".forma", ".lua", ".xml", ".csv"],
+  "rutas_protegidas": ["tsa", "zeroscript-extension", "zeroscript_kit", "bridge.py", "launch_studio_mcp.py", "config.json", "CLAUDE.md", "bin", "obj", "logs", "Build"]
+}
